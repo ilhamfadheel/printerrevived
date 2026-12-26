@@ -1,5 +1,5 @@
 #!/bin/sh
-# Remove HP Legacy Printers (hp-legacy-printers-macos.pkg). Run with sudo.
+# Remove Platen and the HP drivers it installed (Platen-macOS.pkg). Run with sudo.
 # Printer queues that use these drivers are removed too, since they cannot print without them.
 set -e
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platen: scan with an old HP USB scanner on Mac and Windows</title>
+<meta name="description" content="Free app for old HP scanners that only have a USB cable. Works on Apple Silicon Macs and Windows 10 and 11 after HP stopped making the software. No Wi-Fi, no account, open source.">
+<link rel="canonical" href="https://ilhamfadheel.github.io/platen/">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#f3f6f5">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Your old HP scanner still works.">
+<meta property="og:description" content="HP stopped making software for it. Platen is a free app that scans over the USB cable, on today's Macs and Windows PCs.">
+<meta property="og:url" content="https://ilhamfadheel.github.io/platen/">
+<meta property="og:image" content="https://ilhamfadheel.github.io/platen/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Platen","description":"Free scanner app for old HP scanners with a USB cable.","operatingSystem":"macOS 15 or later (Apple Silicon), Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","url":"https://ilhamfadheel.github.io/platen/","downloadUrl":"https://github.com/ilhamfadheel/platen/releases/latest","license":"https://www.gnu.org/licenses/old-licenses/gpl-2.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Ilham Fadhil","url":"https://ilhamfadhil.com/"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <div class="wrap">
+    <a class="name" href="./"><img src="icon.png" alt="" width="32" height="32">Platen</a>
+    <nav aria-label="Main">
+      <a href="#models">Will mine work?</a>
+      <a href="#help">Help out</a>
+      <a href="https://github.com/ilhamfadheel/platen">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero">
+  <div class="wrap">
+    <div class="intro">
+      <h1>Your old HP scanner still works.</h1>
+      <div>
+        <p>HP stopped making software for it. Platen is a free app that scans over the USB cable, on today's Macs and Windows PCs.</p>
+        <div class="actions">
+          <a class="button main" id="mac" href="https://github.com/ilhamfadheel/platen/releases/latest/download/Platen-macOS.pkg">Download for Mac</a>
+          <a class="button" id="windows" href="https://github.com/ilhamfadheel/platen/releases/latest/download/Platen-Setup-x64.exe">Download for Windows</a>
+        </div>
+        <p class="needs">Mac: Apple Silicon, macOS 15 or later. Windows: 10 or 11, 64-bit.</p>
+      </div>
+    </div>
+    <div class="window">
+      <div class="zoom">
+        <img src="app.webp" width="1888" height="1280" alt="Platen showing a scanned color test page, with the page list on the left and scan settings on the right">
+        <div class="scan" aria-hidden="true"><i></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="sheet">
+  <div class="wrap split">
+    <div class="stack">
+      <h2>The page shows up while the lamp is still moving</h2>
+      <p class="quiet">Look at it first, then decide. Rotate it, whiten the paper, put pages in order, and save when it is right.</p>
+    </div>
+    <ul class="facts">
+      <li>Save as one PDF, or as JPEG, PNG or TIFF.</li>
+      <li>Color, gray, or black and white, from 75 to 600 dpi.</li>
+      <li>No Wi-Fi, no account, no upload. The scan goes from the cable to your disk.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="why">
+  <div class="wrap split">
+    <h2>Why this exists</h2>
+    <div class="stack">
+      <p>I have an HP Deskjet F2410. The glass is fine, the lamp is fine, the motor is fine. The only thing that died was the software, because HP moved on and left its old scanners behind.</p>
+      <p>Throwing away a working machine over a missing app is a waste, so I built the app.</p>
+      <p class="quiet">Ilham Fadhil</p>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="models">
+  <div class="wrap">
+    <div class="stack">
+      <h2>Will mine work?</h2>
+      <p class="quiet">Look for the model name on the front of the machine or under the lid.</p>
+    </div>
+    <div class="find">
+      <label for="model">Find your model</label>
+      <input id="model" type="search" autocomplete="off" spellcheck="false" placeholder="Deskjet F2410">
+      <output for="model" id="answer">Or read the <a href="scanners/">full list of scanners for Mac</a>.</output>
+    </div>
+    <dl>
+      <div><dt>Mac</dt><dd>Uses the open-source HP drivers that come with Platen. Scanned for real on a Deskjet F2400 series. The other models on the list should work, but have not been tried.</dd></div>
+      <div><dt>Windows</dt><dd>Uses your scanner's own Windows driver. If Windows can already see your scanner, Platen should too. No real scanner has been tried on Windows yet, so please report how it goes.</dd></div>
+      <div><dt>Not supported</dt><dd>On a Mac: scanners that only connect over a network, and models that need HP's closed plugin.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div class="stack">
+      <h2>Your computer will warn you the first time</h2>
+      <p class="quiet">Platen is not signed, because signing certificates cost money every year. Everything it does is in the <a href="https://github.com/ilhamfadheel/platen">public source code</a>.</p>
+    </div>
+    <div class="how">
+      <div><h3>Mac</h3><p>Open the file and click <b>Done</b> on the warning. Then go to System Settings, Privacy &amp; Security, and click <b>Open Anyway</b>.</p></div>
+      <div><h3>Windows</h3><p>Click <b>More info</b> on the warning, then <b>Run anyway</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="help">
+  <div class="wrap stack">
+    <h2>Have an old scanner in a drawer?</h2>
+    <p class="quiet">The most useful thing you can do is plug it in and tell us what happened. Code, translations and bug reports are welcome too.</p>
+    <div class="actions">
+      <a class="button main" href="https://github.com/ilhamfadheel/platen/issues/new?template=scanner-report.yml">Report a scanner</a>
+      <a class="button" href="https://github.com/ilhamfadheel/platen/blob/main/CONTRIBUTING.md">Read the contributing guide</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Free software under the <a href="https://github.com/ilhamfadheel/platen/blob/main/LICENSE">GPL 2.0</a>. Drivers from HP's open-source HPLIP project, brought to macOS by <a href="https://github.com/Nibble-Smart-Home-d-o-o/hp-legacy-printers-macos">Nibble Smart Home</a>.</p>
+    <p>Platen is not made, endorsed or supported by HP Inc.</p>
+  </div>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>

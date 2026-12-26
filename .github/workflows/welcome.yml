@@ -1,0 +1,45 @@
+# Labels pull requests by the files they touch and greets people on their first issue or pull request.
+# It runs with write access even for forks, so it must never check out or run a contributor's code.
+name: Welcome
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened, synchronize]
+
+permissions: {}
+
+jobs:
+  label:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/labeler@v5
+        with:
+          configuration-path: .github/labels.yml
+
+  greet:
+    if: >-
+      github.event.action == 'opened' && contains(fromJSON('["NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR"]'),
+      github.event.issue.author_association || github.event.pull_request.author_association)
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          KIND: ${{ github.event_name }}
+        run: |
+          if [ "$KIND" = issues ]; then
+            text="Thanks for writing. A person will read this. If it is about a scanner that isn't found, it helps to know the exact model and whether any other software can still scan with it."
+          else
+            text="Thanks for the pull request. The checks build both installers and take a few minutes; a person will review it after that."
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="$text" --silent

@@ -1,9 +1,9 @@
-# HP Legacy Printers for macOS: HPLIP's open-source print and scan drivers,
+# Platen, and the HP drivers it scans with on macOS: HPLIP's open-source print and scan drivers,
 # built natively (universal x86_64 + arm64) for USB HP printers that HP no
 # longer supports on macOS.
 #
 #   make            -> hpcups filter, PPDs, scanner backend, hpscan, HP Scan.app, Platen.app
-#   make pkg        -> build/hp-legacy-printers-macos.pkg
+#   make pkg        -> build/Platen-macOS.pkg
 #   make notarize   -> signed + notarized package (needs Developer ID certs)
 #
 # Left out: HP's proprietary libImageProcessor blob and plugin-dependent
@@ -187,7 +187,7 @@ $(PLATEN)/Contents/Info.plist: $(PLATEN_SRC) packaging/app/Platen-Info.plist pac
 	codesign --force --sign "$(or $(DEVELOPER_ID),-)" $(PLATEN)
 
 # ---- installer -------------------------------------------------------------
-PKG_NAME    := hp-legacy-printers-macos
+PKG_NAME    := Platen-macOS
 PKG_ID      := local.hplip.legacy-printers
 PKG_VERSION ?= $(HPLIP_VER).4
 PKG         := $(BUILD)/$(PKG_NAME).pkg

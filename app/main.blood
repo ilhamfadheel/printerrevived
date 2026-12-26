@@ -361,7 +361,7 @@ priv fn run_app(args: [str]) -> u8
 {
     let w: f32 = 1180.0
     let h: f32 = 800.0
-    let sh = ui.Window.open(w, h, TITLE, .Light, .Standard { min_w_pt: 900.0, min_h_pt: 660.0 })
+    let sh = ui.Window.open(w, h, TITLE, .Light, .Standard { min_w_pt: 900.0, min_h_pt: 700.0 })
     if !sh.is_open() { return 2 }
     let b = open_backstage(find_helper(args))?
     PlatformSys.set_icon()
@@ -399,7 +399,7 @@ pub fn main() -> u8 {
             return sim_helper(args.view_of()[1..]) catch { _ => 6 }
         }
         if args.len() > 1 && args[0] == "--self-test" {
-            return self_test(args[1]) catch { _ => 9 }
+            return self_test(args[1], args.len() > 2 && args[2] == "small") catch { _ => 9 }
         }
         if args.len() > 1 && args[0] == "--scan-once" {
             return scan_once(args[1], find_helper(args)) catch { _ => 9 }

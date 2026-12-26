@@ -1,0 +1,99 @@
+/* Platen website. Direction from Google Stitch; colours are the app's own. */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("fonts/hanken-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+:root {
+  --glass: #cfd6d5; --panel: #f3f6f5; --paper: #fff; --line: #c8d1cf;
+  --ink: #17211f; --quiet: #4f5c59; --accent: #0b6b64; --accent-dark: #08534e; --lamp: #2fe0c8;
+  --gutter: clamp(1.25rem, 5vw, 3rem);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--panel); color: var(--ink);
+  font: 400 1.125rem/1.6 "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 84rem; margin: 0 auto; padding-inline: var(--gutter); }
+h1, h2 { font-weight: 700; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.5rem, 5.4vw, 4.25rem); line-height: 1.04; letter-spacing: -.03em; }
+h2 { font-size: clamp(1.75rem, 3vw, 2.375rem); line-height: 1.14; letter-spacing: -.02em; }
+p { margin: 0; max-width: 62ch; text-wrap: pretty; }
+a { color: var(--accent); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 2; background: var(--paper); padding: .5rem 1rem; }
+
+header { border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; flex-wrap: wrap; gap: .25rem 2rem; align-items: center; justify-content: space-between; padding-block: 1rem; }
+.name { display: flex; align-items: center; gap: .625rem; font-weight: 700; font-size: 1.25rem; color: inherit; text-decoration: none; }
+nav { display: flex; gap: clamp(1rem, 3vw, 2rem); font-size: 1rem; font-weight: 500; }
+nav a { color: inherit; text-decoration: none; padding-block: .375rem; }
+nav a:hover { text-decoration: underline; }
+
+.button {
+  display: inline-block; padding: .75rem 1.5rem; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--paper); color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-decoration: none;
+}
+.button:hover { border-color: var(--quiet); }
+.button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+.button.main:hover { background: var(--accent-dark); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.hero { background: var(--glass); padding-block: clamp(2.5rem, 6vw, 4.5rem) 0; overflow: hidden; }
+.hero .intro { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem 4rem; align-items: end; }
+.hero .intro p { font-size: clamp(1.125rem, 1.6vw, 1.3125rem); line-height: 1.5; margin-bottom: 1.5rem; }
+.hero .intro .needs { font-size: 1rem; color: #3f4b48; margin: .875rem 0 0; }
+
+/* The real app. A sheet of empty glass covers the page and the lamp uncovers it, once. */
+.window { position: relative; margin: clamp(2rem, 5vw, 3.5rem) 0 0; border-radius: 10px 10px 0 0; overflow: hidden; border: 1px solid #b4bfbd; border-bottom: 0; box-shadow: 0 18px 50px rgb(23 33 31 / .18); }
+.window img { display: block; width: 100%; height: auto; }
+.scan { position: absolute; left: 24.35%; top: 12.5%; width: 38.45%; height: 80.3%; overflow: hidden; pointer-events: none; visibility: hidden; }
+.scan i { position: absolute; inset: 0; background: #e2e7e6; border-top: 3px solid var(--lamp); }
+.scan i::before { content: ""; position: absolute; inset: 0 0 auto; height: 12%; background: linear-gradient(rgb(47 224 200 / .5), transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .scan { animation: covered 4.6s step-end both; }
+  .scan i { animation: lamp 3.8s .7s linear both; }
+}
+@keyframes covered { from { visibility: visible; } to { visibility: hidden; } }
+@keyframes lamp { to { transform: translateY(101%); } }
+
+section { padding-block: clamp(3.5rem, 8vw, 6rem); border-top: 1px solid var(--line); }
+section.sheet { background: var(--paper); }
+.split { display: grid; grid-template-columns: 5fr 6fr; gap: 1.5rem 4rem; }
+.quiet { color: var(--quiet); }
+.stack > * + * { margin-top: 1.25rem; }
+.facts { list-style: none; margin: 0; padding: 0; }
+.facts li { padding-block: 1rem; border-bottom: 1px solid var(--line); }
+.facts li:first-child { padding-top: .25rem; }
+.facts li:last-child { border: 0; }
+.why p { font-size: clamp(1.1875rem, 1.8vw, 1.4375rem); line-height: 1.55; }
+
+.find { margin-top: 2.5rem; }
+.find label { display: block; font-weight: 600; margin-bottom: .5rem; }
+.find input { width: 100%; max-width: 30rem; padding: .8125rem 1rem; font: inherit; color: inherit; background: var(--panel); border: 1px solid #8a9794; border-radius: 6px; }
+.find output { display: block; min-height: 5.5rem; margin-top: 1rem; max-width: 62ch; }
+dl { margin: 2.5rem 0 0; border-bottom: 1px solid var(--line); }
+dl div { display: grid; grid-template-columns: 11rem 1fr; gap: .25rem 2rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
+dt { font-weight: 600; }
+dd { margin: 0; max-width: 66ch; }
+.how h3 { margin: 0 0 .375rem; font-size: 1.1875rem; }
+.how > div + div { margin-top: 1.75rem; }
+
+footer { border-top: 1px solid var(--line); padding-block: 2.5rem 3rem; font-size: 1rem; color: var(--quiet); }
+footer p + p { margin-top: .5rem; }
+
+.list h2 { font-size: 1.375rem; margin: 2.5rem 0 .75rem; }
+.models { list-style: none; margin: 0; padding: 0; columns: 15rem; column-gap: 2rem; font-size: 1rem; }
+.models li { padding-block: .1875rem; break-inside: avoid; }
+
+@media (max-width: 800px) {
+  .hero .intro, .split { grid-template-columns: 1fr; }
+  dl div { grid-template-columns: 1fr; }
+  .button { width: 100%; text-align: center; }
+  /* The whole window is unreadable on a phone: show the page being scanned. */
+  .window { height: 118vw; max-height: 40rem; }
+  .window .zoom { position: absolute; left: 50%; top: 0; width: 215vw; transform: translateX(-43.6%); }
+}

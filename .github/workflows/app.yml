@@ -3,7 +3,9 @@ name: App
 on:
   push:
     branches: ["feat/**", main]
+    paths-ignore: ["site/**", "docs/**", "*.md"]
   pull_request:
+    paths-ignore: ["site/**", "docs/**", "*.md"]
   workflow_dispatch:
 
 permissions:
@@ -44,11 +46,12 @@ jobs:
           SCANAPP_SIM_IMAGE: ${{ github.workspace }}/docs/color-scan-after-fix.jpg
         run: |
           build/Platen.app/Contents/MacOS/Platen --self-test "$PWD/session"
+          build/Platen.app/Contents/MacOS/Platen --self-test "$PWD/session/small" small
           test "$(stat -f %Lp session/scan.pdf)" = 644
           file session/scan*
       - name: Install the package and look at the result
         run: |
-          sudo installer -pkg build/hp-legacy-printers-macos.pkg -target /
+          sudo installer -pkg build/Platen-macOS.pkg -target /
           grep hplip-postinstall /var/log/install.log | tail -8
           test -x /Applications/Platen.app/Contents/MacOS/Platen
           test ! -e "/Applications/HP Scan.app"
@@ -62,7 +65,7 @@ jobs:
           sudo /Library/Printers/HPLIP/uninstall.sh
           test ! -e /Applications/Platen.app
           test ! -e /Library/Printers/HPLIP
-      - run: mkdir -p dist && cp build/hp-legacy-printers-macos.pkg dist/Platen-macOS.pkg
+      - run: mkdir -p dist && cp build/Platen-macOS.pkg dist/
       - uses: actions/upload-artifact@v4
         with:
           name: macos-installer
@@ -146,6 +149,8 @@ jobs:
           $p = Start-Process -FilePath dist\Platen\Platen.exe -ArgumentList "--self-test","$PWD\session" -Wait -PassThru -NoNewWindow -RedirectStandardError session.log
           Get-Content session.log
           if ($p.ExitCode -ne 0) { throw "session failed ($($p.ExitCode))" }
+          $p = Start-Process -FilePath dist\Platen\Platen.exe -ArgumentList "--self-test","$PWD\session\small","small" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "session in a small window failed ($($p.ExitCode))" }
       - name: Build the installer
         run: |
           choco install innosetup --no-progress -y | Select-Object -Last 3

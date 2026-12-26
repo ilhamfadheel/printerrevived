@@ -8,8 +8,8 @@
 AppId={{6B0C7B52-3E0B-4B0E-9A43-6E1D0B1F7A11}
 AppName=Platen
 AppVersion={#AppVersion}
-AppPublisher=Rail-Co
-AppPublisherURL=https://github.com/Rail-Co/hp-legacy-printers-macos
+AppPublisher=Ilham Fadhil
+AppPublisherURL=https://ilhamfadheel.github.io/platen/
 DefaultDirName={autopf}\Platen
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest

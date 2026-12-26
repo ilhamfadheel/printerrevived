@@ -171,20 +171,24 @@ priv fn rail(s: State, mut v: ui.View<Msg>) {
     }
 }
 
-priv fn toolbar(s: State, mut v: ui.View<Msg>) {
+/// The full toolbar labels need this much room; a narrower canvas gets the short ones.
+const WIDE_BAR: f32 = 650.0
+
+priv fn toolbar(s: State, mut v: ui.View<Msg>, w: f32) {
+    let wide = w >= WIDE_BAR
     let c = ink()
     let st = v.style(ui.Style { bg: .Some(c.panel), pad: ui.Insets.xy(12.0, 12.0) })
     let idle = s.phase is .Idle
     let has = s.sel < s.pages.len()
     v.row("bar", ui.Box { style: st, h: .Fixed(BAR_H), gap: 2.0, align: .Center }) { mut v =>
-        tool(mut v, "left", "Rotate left", false, idle && has, .Turn(3))
-        tool(mut v, "right", "Rotate right", false, idle && has, .Turn(1))
-        tool(mut v, "clean", "Whiten paper", has && s.pages[s.sel].cleaned, idle && has, .Clean)
-        tool(mut v, "up", "Move up", false, idle && has && s.sel > 0, .MoveUp)
-        tool(mut v, "down", "Move down", false, idle && s.sel + 1 < s.pages.len(), .MoveDown)
-        tool(mut v, "delete", "Delete page", false, idle && has, .Delete)
+        tool(mut v, "left", if wide { "Rotate left" } else { "Turn left" }, false, idle && has, .Turn(3))
+        tool(mut v, "right", if wide { "Rotate right" } else { "Turn right" }, false, idle && has, .Turn(1))
+        tool(mut v, "clean", if wide { "Whiten paper" } else { "Whiten" }, has && s.pages[s.sel].cleaned, idle && has, .Clean)
+        tool(mut v, "up", if wide { "Move up" } else { "Up" }, false, idle && has && s.sel > 0, .MoveUp)
+        tool(mut v, "down", if wide { "Move down" } else { "Down" }, false, idle && s.sel + 1 < s.pages.len(), .MoveDown)
+        tool(mut v, "delete", if wide { "Delete page" } else { "Delete" }, false, idle && has, .Delete)
         v.space()
-        tool(mut v, "zoom", if s.zoomed { "Whole page" } else { "Zoom in" }, false, idle && has, .Zoom)
+        tool(mut v, "zoom", if s.zoomed { if wide { "Whole page" } else { "Fit" } } else { "Zoom in" }, false, idle && has, .Zoom)
     }
 }
 
@@ -248,7 +252,7 @@ priv fn canvas(s: State, mut v: ui.View<Msg>, w: f32, h: f32) {
     let room_h = h - BAR_H - 38.0 - 2.0 * PAD
     let room_w = w - 2.0 * PAD
     v.col("canvas", ui.Box { style: bg, w: .Fill, h: .Fill }) { mut v =>
-        toolbar(s, mut v)
+        toolbar(s, mut v, w)
         let desk = ui.Box { h: .Fill, align: .Center, justify: .Center, pad: ui.Insets.all(PAD) }
         if scanning {
             let (pw, ph) = if s.live.tw == 0 { fit(85.0, 117.0, room_w, room_h) }
@@ -281,7 +285,10 @@ priv fn canvas(s: State, mut v: ui.View<Msg>, w: f32, h: f32) {
             else if scanning { "Scanning. Keep the lid closed." }
             else if s.sel < s.pages.len() { page_line(s) }
             else { "" }
-        v.text_box("foot", line, .Fill, .Fixed(38.0), foot)
+        // Centred by the row: Windows ignores the text's own alignment here.
+        v.row("foot", ui.Box { h: .Fixed(38.0), align: .Center, justify: .Center }) { mut v =>
+            v.text("line", line, foot)
+        }
     }
 }
 

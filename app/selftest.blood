@@ -1,4 +1,4 @@
-/// `scanapp --self-test DIR` drives the real app, without a visible window, through a whole
+/// `scanapp --self-test DIR [small]` drives the real app, without a visible window, through a whole
 /// session with the pretend scanner. It leaves a picture of each state and every saved file in
 /// DIR, and exits 0 only if all of it worked. CI runs it on macOS and Windows.
 namespace scanapp
@@ -133,15 +133,18 @@ pub fn scan_once(dir: str, helper: Helper) -> u8
     if ok { 0 } else { 1 }
 }
 
-pub fn self_test(dir: str) -> u8
+pub fn self_test(dir: str, small: bool) -> u8
     needs { ui.WindowHost, PlatformSys, std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Env, std.sys.Stdio }
     fails { std.sys.IoError }
 {
     std.sys.Fs.make_dir_all(dir)?
-    let sh = ui.Window.open(1180.0, 800.0, TITLE, .Light, .Headless)
+    // The smallest size the window can be dragged to.
+    let w: f32 = if small { 900.0 } else { 1180.0 }
+    let h: f32 = if small { 700.0 } else { 800.0 }
+    let sh = ui.Window.open(w, h, TITLE, .Light, .Headless)
     if !check(sh.is_open(), "window opens") { return 2 }
     let b = open_backstage(Helper { program: exe_path(), first: ["--sim-helper"] })?
-    let t = Bench { s: State {}, sh: move sh, scene: ui.Scene.open<Msg>(256, 1180.0, 800.0), dir: dir.clone() }
+    let t = Bench { s: State {}, sh: move sh, scene: ui.Scene.open<Msg>(256, w, h), dir: dir.clone() }
     let ok = session(mut t, mut b)
     close_backstage(move b)
     t.sh.close()

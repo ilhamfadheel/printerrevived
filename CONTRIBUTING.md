@@ -1,0 +1,48 @@
+# Contributing to Platen
+
+Thank you for helping keep old scanners out of the bin.
+
+## The most useful thing: try your scanner
+
+Install Platen, scan a page, and fill in the
+[scanner report](https://github.com/ilhamfadheel/platen/issues/new?template=scanner-report.yml). "It works" is as useful as
+"it doesn't". Please don't attach scans of anything private.
+
+## Working on the code
+
+You need an Apple Silicon Mac with macOS 15, or Windows x64, and the [Blood](https://blood-lang.org) compiler **0.0.23**
+exactly. On a Mac you also need the Xcode command-line tools and Python 3. No scanner is needed.
+
+```bash
+cd app
+blood pkg fetch      # once
+blood test
+blood check
+```
+
+On a Mac:
+
+```bash
+make platen                                          # build/Platen.app
+build/Platen.app/Contents/MacOS/Platen --demo        # the real window with a pretend scanner
+build/Platen.app/Contents/MacOS/Platen --self-test out   # a whole session; pictures and files land in out/
+make pkg                                             # the installer, build/Platen-macOS.pkg
+```
+
+On Windows, follow the steps in [`.github/workflows/app.yml`](.github/workflows/app.yml).
+
+## How the code is laid out
+
+- `app/state.blood` holds what the window shows and how it reacts. It touches no files and no scanner, so test here first.
+- `app/view.blood` draws it. `app/main.blood` carries out what the state asks for.
+- `app/job.blood` runs a helper program and follows the file it writes. macOS uses `src/hpscan.c`, Windows
+  `app/native/wia.c`, the demo `app/sim.blood`. All three take the same arguments and return the same exit codes.
+
+## Pull requests
+
+- One change per pull request, with a test when behaviour changes.
+- If the window looks different, add a picture; `--self-test` makes them.
+- Say what you tested on: a real scanner (which one), or the pretend one.
+- For anything large, open an issue first so nobody wastes a weekend.
+
+Contributions are accepted under the project's license, GPL 2.0. Be kind; see the [code of conduct](CODE_OF_CONDUCT.md).
