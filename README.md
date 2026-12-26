@@ -1,4 +1,34 @@
-# HP Legacy Printers for macOS
+# Platen, and HP Legacy Printers for macOS
+
+**Platen** is a scanner app for macOS and Windows. The page appears in the window while it is being scanned.
+Rotate, reorder or whiten pages, then save them as one PDF or as JPEG, PNG or TIFF.
+
+![Platen with two scanned pages](docs/platen.png)
+
+| System | Download | Scans with |
+|---|---|---|
+| macOS 15 or later, Apple Silicon | `Platen-macOS.pkg` | the HP drivers in this repository, over USB |
+| Windows 10 or 11, 64-bit Intel/AMD | `Platen-Setup-x64.exe` | the scanner's own Windows (WIA) driver, which must be installed |
+
+Get both from [Releases](https://github.com/Rail-Co/hp-legacy-printers-macos/releases).
+
+**Neither installer is signed**, so both systems warn before opening them:
+- **macOS:** click **Done** on the warning, then System Settings → Privacy & Security → **Open Anyway**.
+- **Windows:** click **More info**, then **Run anyway**.
+
+The Mac package also installs the printer drivers described below. On Intel Macs and macOS 14 or earlier it installs
+the older HP Scan app instead of Platen, because Platen's compiler cannot build for them yet.
+
+**Tested:** a real scan on an HP DeskJet F2400 series with macOS 27. On Windows the installer and the whole app were tested
+with a pretend scanner only; no real scanner has been tried there yet.
+
+Platen is written in [Blood](https://blood-lang.org) 0.0.23; the source is in [`app/`](app). To try it without a scanner,
+start it with `--demo`.
+
+This is a fork of [Nibble-Smart-Home-d-o-o/hp-legacy-printers-macos](https://github.com/Nibble-Smart-Home-d-o-o/hp-legacy-printers-macos),
+which made the drivers and `hpscan`. The rest of this page is about those.
+
+## The macOS drivers
 
 A native macOS port of HP's open-source HPLIP 3.26.6 drivers. It covers USB HP printers
 and multifunction devices that HP no longer supports on macOS, for both printing and scanning.
@@ -19,16 +49,17 @@ Every printer language they use has been run through the filter offline, but non
 | Printing | `hpcups` CUPS filter + 762 PPDs | `/Library/Printers/HPLIP/filter`, `/Library/Printers/PPDs/Contents/Resources/HPLIP/` |
 | Scanning | HPLIP's SANE `hpaio` backend (with hpmud, hpip and libusb linked in) | `/Library/Printers/HPLIP/lib/libsane-hpaio.so` |
 | `hpscan` | Command-line scanner: PNG, JPEG, TIFF or PDF | `/Library/Printers/HPLIP/bin` (added to `PATH`) |
-| HP Scan | Small app wrapping `hpscan` | `/Applications/HP Scan.app` |
+| Platen | Scanner app (Apple Silicon, macOS 15 or later) | `/Applications/Platen.app` |
+| HP Scan | Small app wrapping `hpscan`, on every other Mac | `/Applications/HP Scan.app` |
 
-Every binary is universal (Intel and Apple Silicon) and needs macOS 11 or later. The HP Scan app needs macOS 13 or later.
+Every binary except Platen is universal (Intel and Apple Silicon) and needs macOS 11 or later. The HP Scan app needs macOS 13 or later.
 The installer sets up every connected HP USB printer it has a driver for, for example `HP_DeskJet_2130`.
 Printers plugged in later are set up by macOS automatically. Or add one in System Settings → Printers & Scanners and pick the "… hpcups 3.26.6 (macOS)" driver.
 The scanner tools use the first HP scanner they find. To pick a different one, use `hpscan -L` to list them and `hpscan -d <device>` to choose.
 
 ## Build
 
-Requirements: Xcode (for `swiftc`) or the Xcode command-line tools, and Python 3. No Homebrew is needed.
+Requirements: Xcode (for `swiftc`) or the Xcode command-line tools, Python 3, and the [Blood](https://blood-lang.org) 0.0.23 compiler on an Apple Silicon Mac for Platen. No Homebrew is needed.
 
 ```bash
 make pkg
@@ -140,7 +171,7 @@ Both are scans of the [test page](docs/color-test-page.pdf) printed on a DeskJet
 
 ## License
 
-This repository is licensed under the **GNU General Public License v2.0** (see [LICENSE](LICENSE)). That covers the build files, patches, tools, `hpscan` and the HP Scan app.
+This repository is licensed under the **GNU General Public License v2.0** (see [LICENSE](LICENSE)). That covers the build files, patches, tools, `hpscan`, the HP Scan app and Platen.
 
 The upstream code it builds keeps its own licenses:
 - **HPLIP:** GPL-2.0, with some parts under BSD/MIT. See `COPYING` in the HPLIP source.
