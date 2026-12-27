@@ -1,17 +1,17 @@
 #!/bin/sh
 # Uses the installed Mac app like a person would: real window, real clicks, pictures of the
 # desktop. Needs permission to control the screen; CI has it.
-#   sh tools/click-through.sh /Applications/Platen.app OUTDIR
+#   sh tools/click-through.sh /Applications/PrinterRevived.app OUTDIR
 set -eu
 app=$1; out=$2; mkdir -p "$out"
 open -n "$app" --args --demo
 sleep 6
-pid=$(pgrep -f "Platen --demo" | head -1)
+pid=$(pgrep -f "PrinterRevived --demo" | head -1)
 ui() { osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to $1"; }
 ui "set frontmost to true"
 ui "set position of window 1 to {20, 40}"
 set -- $(ui "get size of window 1" | tr -d ,)
-w=$1; bar=$(($2 - 800 + 28))   # Platen leaves 28 points for the title bar
+w=$1; bar=$(($2 - 800 + 28))   # PrinterRevived leaves 28 points for the title bar
 click() { osascript -e "tell application \"System Events\" to click at {$((20 + w - $1)), $((40 + bar + $2))}" >/dev/null; sleep 1; }
 echo "window ${w} wide, title bar $bar"
 screencapture -x "$out/desktop-1-ready.png"

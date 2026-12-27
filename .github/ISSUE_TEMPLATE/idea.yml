@@ -1,5 +1,5 @@
 name: Idea
-description: Something Platen should do.
+description: Something PrinterRevived should do.
 labels: ["idea"]
 body:
   - type: textarea

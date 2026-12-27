@@ -1,7 +1,7 @@
-# The Mac drivers inside Platen
+# The Mac drivers inside PrinterRevived
 
-Platen's Mac package installs HP's open-source HPLIP drivers for printing and scanning. This part was made by
-[Nibble Smart Home](https://github.com/Nibble-Smart-Home-d-o-o/hp-legacy-printers-macos); Platen adds the streaming
+PrinterRevived's Mac package installs HP's open-source HPLIP drivers for printing and scanning. This part was made by
+[Nibble Smart Home](https://github.com/Nibble-Smart-Home-d-o-o/hp-legacy-printers-macos); PrinterRevived adds the streaming
 mode of `hpscan` and the app on top.
 
 A native macOS port of HP's open-source HPLIP 3.26.6 drivers. It covers USB HP printers
@@ -23,23 +23,23 @@ Every printer language they use has been run through the filter offline, but non
 | Printing | `hpcups` CUPS filter + 762 PPDs | `/Library/Printers/HPLIP/filter`, `/Library/Printers/PPDs/Contents/Resources/HPLIP/` |
 | Scanning | HPLIP's SANE `hpaio` backend (with hpmud, hpip and libusb linked in) | `/Library/Printers/HPLIP/lib/libsane-hpaio.so` |
 | `hpscan` | Command-line scanner: PNG, JPEG, TIFF or PDF | `/Library/Printers/HPLIP/bin` (added to `PATH`) |
-| Platen | Scanner app (Apple Silicon, macOS 15 or later) | `/Applications/Platen.app` |
+| PrinterRevived | Scanner app (Apple Silicon, macOS 15 or later) | `/Applications/PrinterRevived.app` |
 | HP Scan | Small app wrapping `hpscan`, on every other Mac | `/Applications/HP Scan.app` |
 
-Every binary except Platen is universal (Intel and Apple Silicon) and needs macOS 11 or later. The HP Scan app needs macOS 13 or later.
+Every binary except PrinterRevived is universal (Intel and Apple Silicon) and needs macOS 11 or later. The HP Scan app needs macOS 13 or later.
 The installer sets up every connected HP USB printer it has a driver for, for example `HP_DeskJet_2130`.
 Printers plugged in later are set up by macOS automatically. Or add one in System Settings → Printers & Scanners and pick the "… hpcups 3.26.6 (macOS)" driver.
 The scanner tools use the first HP scanner they find. To pick a different one, use `hpscan -L` to list them and `hpscan -d <device>` to choose.
 
 ## Build
 
-Requirements: Xcode (for `swiftc`) or the Xcode command-line tools, Python 3, and the [Blood](https://blood-lang.org) 0.0.23 compiler on an Apple Silicon Mac for Platen. No Homebrew is needed.
+Requirements: Xcode (for `swiftc`) or the Xcode command-line tools, Python 3, and the [Blood](https://blood-lang.org) 0.0.23 compiler on an Apple Silicon Mac for PrinterRevived. No Homebrew is needed.
 
 ```bash
 make pkg
 ```
 
-That builds everything and writes `build/Platen-macOS.pkg`. Along the way it:
+That builds everything and writes `build/PrinterRevived-macOS.pkg`. Along the way it:
 - downloads HPLIP 3.26.6 and libusb 1.0.30 into `third_party/` and checks each against a pinned SHA-256
 - applies `patches/` to HPLIP and builds every binary for both Intel and Apple Silicon
 - rewrites the PPDs with `tools/make-ppds.py`, which also decides which models are included
@@ -49,7 +49,7 @@ That builds everything and writes `build/Platen-macOS.pkg`. Along the way it:
 ## Install / uninstall
 
 ```bash
-sudo installer -pkg build/Platen-macOS.pkg -target /
+sudo installer -pkg build/PrinterRevived-macOS.pkg -target /
 ```
 
 ```bash
@@ -74,7 +74,7 @@ Copy it over (USB stick or AirDrop), then do either of these:
 - **Terminal** (no Gatekeeper prompt):
 
   ```bash
-  sudo installer -pkg ~/Downloads/Platen-macOS.pkg -target /
+  sudo installer -pkg ~/Downloads/PrinterRevived-macOS.pkg -target /
   ```
 
 - **Finder:** double-click the `.pkg` and click **Done** on the "can't be verified" warning. Then open System Settings → Privacy & Security, scroll down and click **Open Anyway**. Enter your password and run the installer.
@@ -145,7 +145,7 @@ Both are scans of the [test page](color-test-page.pdf) printed on a DeskJet 2130
 
 ## License
 
-This repository is licensed under the **GNU General Public License v2.0** (see [LICENSE](../LICENSE)). That covers the build files, patches, tools, `hpscan`, the HP Scan app and Platen.
+This repository is licensed under the **GNU General Public License v2.0** (see [LICENSE](../LICENSE)). That covers the build files, patches, tools, `hpscan`, the HP Scan app and PrinterRevived.
 
 The upstream code it builds keeps its own licenses:
 - **HPLIP:** GPL-2.0, with some parts under BSD/MIT. See `COPYING` in the HPLIP source.

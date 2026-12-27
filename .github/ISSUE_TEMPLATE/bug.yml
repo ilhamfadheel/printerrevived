@@ -15,6 +15,6 @@ body:
   - type: input
     id: system
     attributes:
-      label: System, Platen version and scanner
-      placeholder: Windows 11, Platen 1.0.0, HP Deskjet F2410
+      label: System, PrinterRevived version and scanner
+      placeholder: Windows 11, PrinterRevived 1.0.0, HP Deskjet F2410
     validations: { required: true }

@@ -15,7 +15,7 @@ SITE = pathlib.Path(__file__).resolve().parent.parent / "site"
 # scan-type values from io/hpmud/hpmud.h whose code is part of our build. The others (Marvell, SOAP,
 # SOAPHT, ESCL, ORBLITE) load HP's closed plugin at run time.
 OPEN_TYPES = {"1": "SCL", "2": "PML", "6": "SCL duplex", "7": "LEDM"}
-TESTED = {"deskjet_f2400_series": "platen", "deskjet_2130_series": "driver"}
+TESTED = {"deskjet_f2400_series": "printerrevived", "deskjet_2130_series": "driver"}
 
 
 def sections(path):

@@ -7,7 +7,7 @@ if (/Windows/.test(navigator.userAgent)) {
 }
 
 const box = document.getElementById("model"), answer = document.getElementById("answer");
-const report = "https://github.com/ilhamfadheel/platen/issues/new?template=scanner-report.yml";
+const report = "https://github.com/ilhamfadheel/printerrevived/issues/new?template=scanner-report.yml";
 const start = answer.innerHTML;
 const plain = (s) => s.toLowerCase().replace(/\b(hp|hewlett|packard|series|all in one|all-in-one|printer|scanner)\b/g, "").replace(/[^a-z0-9]/g, "");
 let models;
@@ -28,7 +28,7 @@ async function look() {
   const exact = hits.find(([name]) => plain(name) === wanted) ?? (hits.length === 1 ? hits[0] : null);
   if (exact) {
     const [name, tested] = exact;
-    const mac = tested === "platen" ? "its series has been scanned with Platen."
+    const mac = tested === "printerrevived" ? "its series has been scanned with PrinterRevived."
       : tested === "driver" ? "its series has been scanned with this driver."
       : "the driver covers it, but nobody has tried it yet.";
     answer.replaceChildren(`${name} on a Mac: ${mac} On Windows, install its Windows driver first. `, link("Tell us how it goes", report), ".");

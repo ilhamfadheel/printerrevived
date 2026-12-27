@@ -1,10 +1,10 @@
 /*
- * platen-print - prints pictures on Windows for Platen's agent tools.
+ * printerrevived-print - prints pictures on Windows for PrinterRevived's agent tools.
  *
- *   platen-print -L                                   printers: name TAB 1 if default TAB state
- *   platen-print -J                                   waiting jobs, one per line
- *   platen-print -c NAME-12                           cancels a job
- *   platen-print -d NAME [-n copies] [-g] FILE        prints; writes NAME-<job number>
+ *   printerrevived-print -L                                   printers: name TAB 1 if default TAB state
+ *   printerrevived-print -J                                   waiting jobs, one per line
+ *   printerrevived-print -c NAME-12                           cancels a job
+ *   printerrevived-print -d NAME [-n copies] [-g] FILE        prints; writes NAME-<job number>
  *
  * FILE is anything the Windows Imaging Component reads (JPEG, PNG, TIFF with several pages, BMP,
  * GIF). Each page is fitted to the paper and never enlarged beyond its real size. -o OUT sends the
@@ -206,6 +206,6 @@ int wmain(int argc, WCHAR **argv)
         else if (!wcscmp(argv[i], L"-g")) gray = TRUE;
         else file = argv[i];
     }
-    if (!printer || !file || copies < 1 || copies > 20) return fail("usage: platen-print -L | -J | -c JOB | -d PRINTER [-n N] [-g] FILE");
+    if (!printer || !file || copies < 1 || copies > 20) return fail("usage: printerrevived-print -L | -J | -c JOB | -d PRINTER [-n N] [-g] FILE");
     return print_file(printer, file, copies, gray, out);
 }

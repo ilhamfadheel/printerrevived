@@ -1,12 +1,12 @@
 /*
- * platen-wia - Windows scanner helper for the scanner app.
+ * printerrevived-wia - Windows scanner helper for the scanner app.
  *
  * Speaks the same command line and file format as `hpscan -S` on macOS, using Windows Image
  * Acquisition 2.0, so it works with every scanner that has a Windows (WIA) driver.
  *
- *   platen-wia -L                                   list scanners: id<TAB>name
- *   platen-wia -d ID -m Color|Gray|Lineart -r DPI -S FILE
- *   platen-wia -B IN.bmp -r DPI -S FILE             convert a bitmap (used by the tests)
+ *   printerrevived-wia -L                                   list scanners: id<TAB>name
+ *   printerrevived-wia -d ID -m Color|Gray|Lineart -r DPI -S FILE
+ *   printerrevived-wia -B IN.bmp -r DPI -S FILE             convert a bitmap (used by the tests)
  *
  * Exit status: 0 done, 1 usage, 2 no WIA, 3 scanner not found, 4 busy, 5 no picture,
  * 6 cannot write, 7 stopped because FILE.stop appeared.
@@ -133,7 +133,7 @@ static HRESULT write_long(IWiaPropertyStorage *s, PROPID id, LONG n)
     v.vt = VT_I4;
     v.lVal = n;
     HRESULT hr = IWiaPropertyStorage_WriteMultiple(s, 1, &spec, &v, WIA_IPA_FIRST);
-    if (FAILED(hr)) fprintf(stderr, "platen-wia: property %lu = %ld refused (%08lx)\n", id, n, hr);
+    if (FAILED(hr)) fprintf(stderr, "printerrevived-wia: property %lu = %ld refused (%08lx)\n", id, n, hr);
     return hr;
 }
 
@@ -262,7 +262,7 @@ static int scan(IWiaDevMgr2 *mgr, const WCHAR *id, const WCHAR *mode, int dpi, F
     HRESULT hr = IWiaDevMgr2_CreateDevice(mgr, 0, name, &root);
     SysFreeString(name);
     if (hr != S_OK || !root) {
-        fprintf(stderr, "platen-wia: cannot open the scanner (%08lx)\n", hr);
+        fprintf(stderr, "printerrevived-wia: cannot open the scanner (%08lx)\n", hr);
         return status_of(hr) == BUSY ? BUSY : NOT_FOUND;
     }
     src = pick_source(root);
@@ -292,7 +292,7 @@ static int scan(IWiaDevMgr2 *mgr, const WCHAR *id, const WCHAR *mode, int dpi, F
         HRESULT why = FAILED(hr) ? hr : sink.err;
         if (stop_asked()) { rc = STOPPED; goto done; }
         if (SUCCEEDED(why)) break;
-        fprintf(stderr, "platen-wia: transfer failed (%08lx)\n", why);
+        fprintf(stderr, "printerrevived-wia: transfer failed (%08lx)\n", why);
         rc = status_of(why);
         if (rc != BUSY || waited >= 45) goto done;
         if (sink.mem) { IStream_Release(sink.mem); sink.mem = NULL; }
@@ -367,7 +367,7 @@ int wmain(int argc, WCHAR **argv)
         CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
         HRESULT hr = CoCreateInstance(&CLSID_WiaDevMgr2, NULL, CLSCTX_LOCAL_SERVER, &IID_IWiaDevMgr2, (void **)&mgr);
         if (FAILED(hr)) {
-            fprintf(stderr, "platen-wia: Windows Image Acquisition is not available (%08lx)\n", hr);
+            fprintf(stderr, "printerrevived-wia: Windows Image Acquisition is not available (%08lx)\n", hr);
             rc = NO_WIA;
         } else {
             rc = list ? list_scanners(mgr) : scan(mgr, id, mode, dpi, f);

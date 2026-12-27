@@ -1,4 +1,4 @@
-/// `Platen --mcp`: the scanner and printer as tools for an AI agent (Model Context Protocol over
+/// `PrinterRevived --mcp`: the scanner and printer as tools for an AI agent (Model Context Protocol over
 /// standard input and output, one JSON message per line). It uses the same scanner helper, pages
 /// and file writers as the window. Standard output carries only protocol messages.
 ///
@@ -17,7 +17,7 @@ const SCAN_ARGS: str = r#"{"type":"object","properties":{
 },"additionalProperties":false}"#
 
 const SAVE_ARGS: str = r#"{"type":"object","properties":{
-"path":{"type":"string","description":"Full path of the file, or of an existing folder. ~ is the home folder. Default: a dated name in ~/Documents/Platen."},
+"path":{"type":"string","description":"Full path of the file, or of an existing folder. ~ is the home folder. Default: a dated name in ~/Documents/PrinterRevived."},
 "format":{"type":"string","enum":["pdf","jpeg","png","tiff"],"default":"pdf","description":"PDF holds all pages in one file; the others make one file per page."},
 "pages":{"type":"array","items":{"type":"integer"},"description":"Page numbers from scan_page, in the order wanted. Default: every page not saved yet."},
 "rotate":{"type":"integer","enum":[0,90,180,270],"default":0,"description":"Turn the pages clockwise by this many degrees."},
@@ -36,7 +36,7 @@ const CANCEL_ARGS: str = r#"{"type":"object","properties":{
 "job":{"type":"string","description":"Job number from print_file or list_print_jobs."}
 },"required":["job"],"additionalProperties":false}"#
 
-const GUIDE: str = "Platen controls the scanner and printer connected to this computer. To scan: ask the user to put the page face down on the glass, call scan_page once per page, then save_scan. Scan only when the user asked for it, because the glass may hold something private. Printing uses paper and ink: print only what the user asked for. Pages that are not saved are lost when this session ends."
+const GUIDE: str = "PrinterRevived controls the scanner and printer connected to this computer. To scan: ask the user to put the page face down on the glass, call scan_page once per page, then save_scan. Scan only when the user asked for it, because the glass may hold something private. Printing uses paper and ink: print only what the user asked for. Pages that are not saved are lost when this session ends."
 
 @derive(std.Json)
 @std.Json(deny_unknown_fields)
@@ -383,7 +383,7 @@ priv fn save_scan(mut d: Desk, a: SaveArgs) -> mcp.Tool.Result needs { std.sys.F
     let path = match a.path {
         .None => {
             let on = std.path.host_flavor()
-            let folder = std.path.join_in(on, std.path.join_in(on, d.home, "Documents"), "Platen")
+            let folder = std.path.join_in(on, std.path.join_in(on, d.home, "Documents"), "PrinterRevived")
             std.sys.Fs.make_dir_all(folder) catch { _ => return sorry("The folder $folder could not be made. Give a path to save to.") }
             free_name(folder, f, n)
         }
@@ -426,7 +426,7 @@ priv fn print_file(d: Desk, a: PrintArgs) -> mcp.Tool.Result needs { std.sys.Pro
     if !is_file(path) { return sorry("There is no file at $path.") }
     if !d.press.prints(path) {
         return sorry(if d.press is .Helper(_) {
-            "On Windows, Platen prints pictures only (JPEG, PNG, TIFF, BMP, GIF). Open this file in its own app to print it."
+            "On Windows, PrinterRevived prints pictures only (JPEG, PNG, TIFF, BMP, GIF). Open this file in its own app to print it."
         } else { "This kind of file cannot be printed. Use a PDF, a picture (JPEG, PNG, TIFF, GIF) or plain text." })
     }
     if a.copies == 0 || a.copies > MAX_COPIES { return sorry("copies must be between 1 and $MAX_COPIES.") }
@@ -472,10 +472,10 @@ pub fn serve_mcp(helper: Helper, press: Press, home: str) -> u8
     needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Env, std.sys.Stdio, McpSys }
     fails { std.sys.IoError, mcp.Error }
 {
-    let config = mcp.Session.Config { instructions: .Some(GUIDE), ..mcp.Session.Config.new("platen", VERSION.clone()) }
+    let config = mcp.Session.Config { instructions: .Some(GUIDE), ..mcp.Session.Config.new("printerrevived", VERSION.clone()) }
     let session = mcp.Session.new(move config, mcp_catalog()?)?
     let framer = mcp.LineFramer.new(session.max_message_bytes())?
-    let dir = std.path.join(std.sys.temp_dir(), "platen-mcp-${std.sys.Clock.now()}")
+    let dir = std.path.join(std.sys.temp_dir(), "printerrevived-mcp-${std.sys.Clock.now()}")
     std.sys.Fs.make_dir_all(dir)?
     let d = Desk {
         session: move session, framer: move framer, line: std.bytes.Bytes.new()

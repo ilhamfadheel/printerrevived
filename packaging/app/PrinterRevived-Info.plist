@@ -2,14 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>Platen</string>
-	<key>CFBundleDisplayName</key><string>Platen</string>
-	<key>CFBundleExecutable</key><string>Platen</string>
-	<key>CFBundleIdentifier</key><string>local.hplip.platen</string>
+	<key>CFBundleName</key><string>PrinterRevived</string>
+	<key>CFBundleDisplayName</key><string>PrinterRevived</string>
+	<key>CFBundleExecutable</key><string>PrinterRevived</string>
+	<key>CFBundleIdentifier</key><string>io.github.ilhamfadheel.printerrevived</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>@VERSION@</string>
 	<key>CFBundleVersion</key><string>@VERSION@</string>
-	<key>CFBundleIconFile</key><string>platen</string>
+	<key>CFBundleIconFile</key><string>printerrevived</string>
 	<key>LSMinimumSystemVersion</key><string>15.0</string>
 	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 	<key>NSHighResolutionCapable</key><true/>

@@ -1,14 +1,14 @@
 # Use your scanner and printer from an AI agent
 
-Platen has an [MCP](https://modelcontextprotocol.io) server built in, so an AI agent on the same computer can scan, save and
-print. Install Platen as usual; there is nothing else to download.
+PrinterRevived has an [MCP](https://modelcontextprotocol.io) server built in, so an AI agent on the same computer can scan, save and
+print. Install PrinterRevived as usual; there is nothing else to download.
 
 ## Connect it
 
 **Claude Code** on a Mac:
 
 ```bash
-claude mcp add --scope user platen -- /Applications/Platen.app/Contents/MacOS/Platen --mcp
+claude mcp add --scope user printerrevived -- /Applications/PrinterRevived.app/Contents/MacOS/PrinterRevived --mcp
 ```
 
 **Other apps** that take a JSON configuration, such as Claude Desktop or Cursor:
@@ -16,15 +16,15 @@ claude mcp add --scope user platen -- /Applications/Platen.app/Contents/MacOS/Pl
 ```json
 {
   "mcpServers": {
-    "platen": {
-      "command": "/Applications/Platen.app/Contents/MacOS/Platen",
+    "printerrevived": {
+      "command": "/Applications/PrinterRevived.app/Contents/MacOS/PrinterRevived",
       "args": ["--mcp"]
     }
   }
 }
 ```
 
-On Windows the command is `C:\\Users\\YOU\\AppData\\Local\\Programs\\Platen\\Platen.exe`, with your own user name, unless you
+On Windows the command is `C:\\Users\\YOU\\AppData\\Local\\Programs\\PrinterRevived\\PrinterRevived.exe`, with your own user name, unless you
 chose another folder while installing. JSON needs the doubled backslashes.
 
 To try it without a scanner, add `"--demo"` after `"--mcp"`. The scanner and printer are then pretend ones.
@@ -48,7 +48,7 @@ On a Mac it prints PDFs, pictures and plain text, on any printer set up in Syste
 
 - A scan shows whatever is on the glass. Its picture goes to the agent, and so to the company that runs the AI model, **only**
   when the agent sets `show_page`. Otherwise it stays on your computer.
-- Platen never replaces an existing file, and can only write PDF, JPEG, PNG and TIFF files.
+- PrinterRevived never replaces an existing file, and can only write PDF, JPEG, PNG and TIFF files.
 - Scanning and printing are marked as actions, not as reading, so that apps can ask you first. Whether they ask is up to the
   app. Think twice before choosing "always allow" for `print_file`.
 - If you cancel, or the agent's app closes, the scanner stops.
@@ -56,6 +56,6 @@ On a Mac it prints PDFs, pictures and plain text, on any printer set up in Syste
 
 ## If something goes wrong
 
-- **The scanner is busy:** close the Platen window or other scanning software; only one program can use the scanner at a time.
+- **The scanner is busy:** close the PrinterRevived window or other scanning software; only one program can use the scanner at a time.
 - **The app gives up during a long scan:** use 300 dpi or less, or raise the app's MCP time limit. An old lamp can need a minute
   to warm up.

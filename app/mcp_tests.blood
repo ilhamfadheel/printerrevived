@@ -51,8 +51,8 @@ test "Windows paths need their drive" {
 }
 
 test "helpers are looked for next to the app, never on the search path" {
-    assert beside("C:\\Program Files\\Platen\\Platen.exe", "platen-wia.exe", .Windows) == "C:\\Program Files\\Platen\\platen-wia.exe"
-    assert beside("/Applications/Platen", "x", .Posix) == "/Applications/x"
+    assert beside("C:\\Program Files\\PrinterRevived\\PrinterRevived.exe", "printerrevived-wia.exe", .Windows) == "C:\\Program Files\\PrinterRevived\\printerrevived-wia.exe"
+    assert beside("/Applications/PrinterRevived", "x", .Posix) == "/Applications/x"
 }
 
 test "progress only ever goes up" {

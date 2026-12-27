@@ -1,6 +1,6 @@
-"""Drives `Platen --mcp` the way an AI agent does, with the pretend scanner and printer.
+"""Drives `PrinterRevived --mcp` the way an AI agent does, with the pretend scanner and printer.
 
-    python3 tools/check-mcp.py path/to/Platen [--cups] [--queue NAME]
+    python3 tools/check-mcp.py path/to/PrinterRevived [--cups] [--queue NAME]
 
 With --cups (macOS) it also checks the calls to the real lp commands against stand-ins that only
 write down what they were asked. --queue sends jobs to a real print queue, which must be paused;
@@ -91,7 +91,7 @@ def ok(what):
 
 
 def leftovers():
-    return set(pathlib.Path(tempfile.gettempdir()).glob("platen-mcp-*"))
+    return set(pathlib.Path(tempfile.gettempdir()).glob("printerrevived-mcp-*"))
 
 
 def session(tmp):
@@ -100,7 +100,7 @@ def session(tmp):
     (home / "Documents").mkdir(parents=True)
     a = Agent("--demo", SCANAPP_SIM_MS="10", HOME=str(home), USERPROFILE=str(home))
     info = a.hello()
-    assert info["serverInfo"]["name"] == "platen" and "glass" in info["instructions"]
+    assert info["serverInfo"]["name"] == "printerrevived" and "glass" in info["instructions"]
     tools = {t["name"]: t for t in a.ask("tools/list")["result"]["tools"]}
     assert len(tools) == 7
     assert tools["print_file"]["annotations"]["destructiveHint"] is True
@@ -147,7 +147,7 @@ def session(tmp):
     good(a.call("save_scan", pages=[1]))
     good(a.call("save_scan", pages=[1]))
     good(a.call("save_scan", pages=[1], path="~"))
-    assert len(list((home / "Documents" / "Platen").glob("Scan *.pdf"))) == 2 and len(list(home.glob("Scan *.pdf"))) == 1
+    assert len(list((home / "Documents" / "PrinterRevived").glob("Scan *.pdf"))) == 2 and len(list(home.glob("Scan *.pdf"))) == 1
     ok("saves in one file or many, never over an existing one")
 
     good(a.call("scan_page", dpi=75))

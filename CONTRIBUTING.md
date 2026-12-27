@@ -1,11 +1,11 @@
-# Contributing to Platen
+# Contributing to PrinterRevived
 
 Thank you for helping keep old scanners out of the bin.
 
 ## The most useful thing: try your scanner
 
-Install Platen, scan a page, and fill in the
-[scanner report](https://github.com/ilhamfadheel/platen/issues/new?template=scanner-report.yml). "It works" is as useful as
+Install PrinterRevived, scan a page, and fill in the
+[scanner report](https://github.com/ilhamfadheel/printerrevived/issues/new?template=scanner-report.yml). "It works" is as useful as
 "it doesn't". Please don't attach scans of anything private.
 
 ## Working on the code
@@ -23,10 +23,10 @@ blood check
 On a Mac:
 
 ```bash
-make platen                                          # build/Platen.app
-build/Platen.app/Contents/MacOS/Platen --demo        # the real window with a pretend scanner
-build/Platen.app/Contents/MacOS/Platen --self-test out   # a whole session; pictures and files land in out/
-make pkg                                             # the installer, build/Platen-macOS.pkg
+make printerrevived                                          # build/PrinterRevived.app
+build/PrinterRevived.app/Contents/MacOS/PrinterRevived --demo        # the real window with a pretend scanner
+build/PrinterRevived.app/Contents/MacOS/PrinterRevived --self-test out   # a whole session; pictures and files land in out/
+make pkg                                             # the installer, build/PrinterRevived-macOS.pkg
 ```
 
 On Windows, follow the steps in [`.github/workflows/app.yml`](.github/workflows/app.yml).
@@ -36,7 +36,7 @@ On Windows, follow the steps in [`.github/workflows/app.yml`](.github/workflows/
 - `app/state.blood` holds what the window shows and how it reacts. It touches no files and no scanner, so test here first.
 - `app/view.blood` draws it. `app/main.blood` carries out what the state asks for.
 - `app/mcp.blood` offers the same scanner to AI agents, and `app/print.blood` prints for them. Check both with
-  `python3 tools/check-mcp.py build/Platen.app/Contents/MacOS/Platen --cups`; it needs no scanner or printer.
+  `python3 tools/check-mcp.py build/PrinterRevived.app/Contents/MacOS/PrinterRevived --cups`; it needs no scanner or printer.
 - `app/job.blood` runs a helper program and follows the file it writes. macOS uses `src/hpscan.c`, Windows
   `app/native/wia.c`, the demo `app/sim.blood`. All three take the same arguments and return the same exit codes.
 

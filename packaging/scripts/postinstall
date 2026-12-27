@@ -33,14 +33,17 @@ for q in $(/usr/bin/lpstat -e 2>/dev/null); do
     fi
 done
 
-# 3. Platen needs Apple Silicon and macOS 15; HP Scan runs everywhere else.
+# The app was called Platen in its first builds.
+rm -rf /Applications/Platen.app
+
+# 3. PrinterRevived needs Apple Silicon and macOS 15; HP Scan runs everywhere else.
 major=$(/usr/bin/sw_vers -productVersion | cut -d. -f1)
 if [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] && [ "$major" -ge 15 ]; then
-    log "installing Platen, removing HP Scan"
+    log "installing PrinterRevived, removing HP Scan"
     rm -rf "/Applications/HP Scan.app"
 else
-    log "this Mac cannot run Platen, keeping HP Scan"
-    rm -rf /Applications/Platen.app
+    log "this Mac cannot run PrinterRevived, keeping HP Scan"
+    rm -rf /Applications/PrinterRevived.app
 fi
 
 # 4. Set up connected HP USB printers. USB can take a moment after the restart.

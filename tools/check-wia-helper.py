@@ -1,6 +1,6 @@
-"""Checks platen-wia's bitmap conversion, the part of the Windows helper that needs no scanner.
+"""Checks printerrevived-wia's bitmap conversion, the part of the Windows helper that needs no scanner.
 
-    python tools/check-wia-helper.py path/to/platen-wia.exe
+    python tools/check-wia-helper.py path/to/printerrevived-wia.exe
 """
 import pathlib
 import struct

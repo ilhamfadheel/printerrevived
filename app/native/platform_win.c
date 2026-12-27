@@ -50,7 +50,7 @@ void scanapp_set_icon(void)
     DWORD n = GetModuleFileNameW(NULL, path, 32768);
     if (n == 0 || n >= 32700) return;
     while (n > 0 && path[n - 1] != L'\\') n--;
-    wcscpy(path + n, L"platen.ico");
+    wcscpy(path + n, L"printerrevived.ico");
     EnumThreadWindows(GetCurrentThreadId(), icon_one, (LPARAM)path);
 }
 

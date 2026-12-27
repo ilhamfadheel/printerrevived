@@ -1,5 +1,5 @@
 /// Printing for agents. macOS prints through CUPS (`lp`, `lpstat`, `cancel`), Windows through the
-/// helper beside the app. Demo mode only pretends, so trying Platen never uses paper.
+/// helper beside the app. Demo mode only pretends, so trying PrinterRevived never uses paper.
 namespace scanapp
 
 pub struct Printer { name: str, is_default: bool = false, state: str = "" }

@@ -24,7 +24,7 @@
 		<key>BundleOverwriteAction</key>
 		<string>upgrade</string>
 		<key>RootRelativeBundlePath</key>
-		<string>Applications/Platen.app</string>
+		<string>Applications/PrinterRevived.app</string>
 	</dict>
 </array>
 </plist>

@@ -1,8 +1,8 @@
-"""Draws the Platen icon: a sheet on the scanner glass with the lamp passing over it.
+"""Draws the PrinterRevived icon: a sheet on the scanner glass with the lamp passing over it.
 
     uv run --no-project --with pillow tools/make-icon.py
 
-Writes packaging/icon/platen.icns (macOS, needs iconutil) and platen.ico (Windows).
+Writes packaging/icon/printerrevived.icns (macOS, needs iconutil) and printerrevived.ico (Windows).
 """
 import pathlib
 import subprocess
@@ -66,16 +66,16 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     big = draw()
     sizes = {n: big.resize((n, n), Image.LANCZOS) for n in (16, 32, 48, 64, 128, 256, 512, 1024)}
-    sizes[512].save(OUT / "platen.png")
-    sizes[256].save(OUT / "platen.ico", sizes=[(n, n) for n in (16, 32, 48, 64, 128, 256)],
+    sizes[512].save(OUT / "printerrevived.png")
+    sizes[256].save(OUT / "printerrevived.ico", sizes=[(n, n) for n in (16, 32, 48, 64, 128, 256)],
                     append_images=[sizes[n] for n in (16, 32, 48, 64, 128)])
     with tempfile.TemporaryDirectory() as tmp:
-        iconset = pathlib.Path(tmp) / "platen.iconset"
+        iconset = pathlib.Path(tmp) / "printerrevived.iconset"
         iconset.mkdir()
         for n in (16, 32, 128, 256, 512):
             sizes[n].save(iconset / f"icon_{n}x{n}.png")
             sizes[n * 2].save(iconset / f"icon_{n}x{n}@2x.png")
-        subprocess.run(["iconutil", "-c", "icns", iconset, "-o", OUT / "platen.icns"], check=True)
+        subprocess.run(["iconutil", "-c", "icns", iconset, "-o", OUT / "printerrevived.icns"], check=True)
 
 
 main()

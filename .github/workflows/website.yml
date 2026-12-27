@@ -2,7 +2,7 @@ name: Website
 
 on:
   push:
-    branches: [main, feat/launch]
+    branches: [main]
     paths: ["site/**", ".github/workflows/website.yml"]
   workflow_dispatch:
 

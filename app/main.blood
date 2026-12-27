@@ -1,7 +1,7 @@
 /// Opens the window, carries out what `update` asks for, and follows running jobs.
 namespace scanapp
 
-pub const TITLE: str = "Platen"
+pub const TITLE: str = "PrinterRevived"
 pub const VERSION: str = "1.0.0"
 
 extern service PlatformSys {
@@ -51,7 +51,7 @@ priv fn find_helper(args: [str]) -> Helper needs { std.sys.Env, PlatformSys } {
     if (args.any { a => a == "--demo" }) { return Helper { program: me, first: ["--sim-helper"] } }
     if std.sys.Env.var("SCANAPP_HELPER") is .Some(p) { return Helper { program: p.clone() } }
     if std.os.target() is .Windows {
-        return Helper { program: beside(me, "platen-wia.exe", .Windows) }
+        return Helper { program: beside(me, "printerrevived-wia.exe", .Windows) }
     }
     Helper { program: "/Library/Printers/HPLIP/bin/hpscan" }
 }
@@ -59,7 +59,7 @@ priv fn find_helper(args: [str]) -> Helper needs { std.sys.Env, PlatformSys } {
 priv fn find_press(args: [str]) -> Press needs { std.sys.Env, PlatformSys } {
     if (args.any { a => a == "--demo" }) { return .Demo }
     if std.os.target() is .Windows {
-        return .Helper(beside(exe_path(), "platen-print.exe", .Windows))
+        return .Helper(beside(exe_path(), "printerrevived-print.exe", .Windows))
     }
     .Cups(std.sys.Env.var("SCANAPP_CUPS_DIR") ?? "/usr/bin")
 }
@@ -363,7 +363,7 @@ priv fn work(mut s: State, mut b: Backstage, mut sh: ui.Window) -> bool
 }
 
 priv fn open_backstage(helper: Helper) -> Backstage needs { std.sys.Fs, std.sys.Clock, std.sys.Env } fails { std.sys.IoError } {
-    let dir = std.path.join(std.sys.temp_dir(), "platen-${std.sys.Clock.now()}")
+    let dir = std.path.join(std.sys.temp_dir(), "printerrevived-${std.sys.Clock.now()}")
     std.sys.Fs.make_dir_all(dir)?
     Backstage { helper: helper.clone(), dir, previews: Map.new(), pictures: Map.new() }
 }

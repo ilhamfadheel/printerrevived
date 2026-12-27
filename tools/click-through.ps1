@@ -1,6 +1,6 @@
 # Uses the installed Windows app like a person would: real window, real mouse clicks, pictures
 # of the desktop. Needs an unlocked desktop session; CI runs it.
-#   pwsh tools/click-through.ps1 -App path\Platen.exe -Out folder
+#   pwsh tools/click-through.ps1 -App path\PrinterRevived.exe -Out folder
 param([string]$App, [string]$Out)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -23,7 +23,7 @@ $p = Start-Process $App -ArgumentList "--demo" -PassThru
 Start-Sleep 8
 $p.Refresh()
 if ($p.HasExited) { throw "the app closed by itself ($($p.ExitCode))" }
-if ($p.MainWindowTitle -ne "Platen") { throw "no window, title '$($p.MainWindowTitle)'" }
+if ($p.MainWindowTitle -ne "PrinterRevived") { throw "no window, title '$($p.MainWindowTitle)'" }
 $h = $p.MainWindowHandle
 $null = [U]::SetForegroundWindow($h)
 

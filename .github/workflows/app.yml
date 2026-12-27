@@ -45,40 +45,41 @@ jobs:
         env:
           SCANAPP_SIM_IMAGE: ${{ github.workspace }}/docs/color-scan-after-fix.jpg
         run: |
-          build/Platen.app/Contents/MacOS/Platen --self-test "$PWD/session"
-          build/Platen.app/Contents/MacOS/Platen --self-test "$PWD/session/small" small
+          build/PrinterRevived.app/Contents/MacOS/PrinterRevived --self-test "$PWD/session"
+          build/PrinterRevived.app/Contents/MacOS/PrinterRevived --self-test "$PWD/session/small" small
           test "$(stat -f %Lp session/scan.pdf)" = 644
           file session/scan*
       - name: Use it as an AI agent would
-        run: python3 tools/check-mcp.py build/Platen.app/Contents/MacOS/Platen --cups
+        run: python3 tools/check-mcp.py build/PrinterRevived.app/Contents/MacOS/PrinterRevived --cups
       - name: Install the package and look at the result
         run: |
-          sudo installer -pkg build/Platen-macOS.pkg -target /
+          sudo installer -pkg build/PrinterRevived-macOS.pkg -target /
           grep hplip-postinstall /var/log/install.log | tail -8
-          test -x /Applications/Platen.app/Contents/MacOS/Platen
+          test -x /Applications/PrinterRevived.app/Contents/MacOS/PrinterRevived
           test ! -e "/Applications/HP Scan.app"
-          codesign --verify --strict /Applications/Platen.app
+          codesign --verify --strict /Applications/PrinterRevived.app
+          sh tools/check-icon.sh /Applications/PrinterRevived.app "$PWD/session"
           /Library/Printers/HPLIP/bin/hpscan -L
       - name: Print from the installed app into a paused queue that leads nowhere
         run: |
           ppd=$(find /Library/Printers/PPDs/Contents/Resources/HPLIP -iname '*2130*' | head -1)
-          sudo lpadmin -p Platen_test -E -v socket://127.0.0.1:9 -P "$ppd"
-          sudo cupsdisable Platen_test
-          python3 tools/check-mcp.py /Applications/Platen.app/Contents/MacOS/Platen --queue Platen_test
-          sudo lpadmin -x Platen_test
+          sudo lpadmin -p PrinterRevived_test -E -v socket://127.0.0.1:9 -P "$ppd"
+          sudo cupsdisable PrinterRevived_test
+          python3 tools/check-mcp.py /Applications/PrinterRevived.app/Contents/MacOS/PrinterRevived --queue PrinterRevived_test
+          sudo lpadmin -x PrinterRevived_test
       - name: Click through the installed app
         continue-on-error: true   # the runner image decides whether scripts may click
-        run: sh tools/click-through.sh /Applications/Platen.app "$PWD/session"
+        run: sh tools/click-through.sh /Applications/PrinterRevived.app "$PWD/session"
       - name: Uninstall
         run: |
           sudo /Library/Printers/HPLIP/uninstall.sh
-          test ! -e /Applications/Platen.app
+          test ! -e /Applications/PrinterRevived.app
           test ! -e /Library/Printers/HPLIP
-      - run: mkdir -p dist && cp build/Platen-macOS.pkg dist/
+      - run: mkdir -p dist && cp build/PrinterRevived-macOS.pkg dist/
       - uses: actions/upload-artifact@v4
         with:
           name: macos-installer
-          path: dist/Platen-macOS.pkg
+          path: dist/PrinterRevived-macOS.pkg
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
@@ -132,43 +133,45 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "tests failed ($LASTEXITCODE)" }
       - name: Build the scanner helper
         run: |
-          New-Item -ItemType Directory -Force dist\Platen | Out-Null
-          clang -O2 -Wall -Wextra -DUNICODE -D_UNICODE -D_CRT_SECURE_NO_WARNINGS -fms-runtime-lib=static app\native\wia.c -o dist\Platen\platen-wia.exe -lole32 -loleaut32 -lshlwapi -lwiaguid -luuid
+          New-Item -ItemType Directory -Force dist\PrinterRevived | Out-Null
+          clang -O2 -Wall -Wextra -DUNICODE -D_UNICODE -D_CRT_SECURE_NO_WARNINGS -fms-runtime-lib=static app\native\wia.c -o dist\PrinterRevived\printerrevived-wia.exe -lole32 -loleaut32 -lshlwapi -lwiaguid -luuid
           if ($LASTEXITCODE -ne 0) { throw "helper build failed" }
-          python tools\check-wia-helper.py dist\Platen\platen-wia.exe
+          python tools\check-wia-helper.py dist\PrinterRevived\printerrevived-wia.exe
           if ($LASTEXITCODE -ne 0) { throw "helper check failed" }
-          dist\Platen\platen-wia.exe -L
+          dist\PrinterRevived\printerrevived-wia.exe -L
           "listing scanners: exit $LASTEXITCODE (0 none attached, 2 no WIA on this server)"
           if ($LASTEXITCODE -notin 0, 2) { throw "listing scanners failed" }
           exit 0
       - name: Build the print helper
         run: |
-          clang -O2 -Wall -Wextra -DUNICODE -D_UNICODE -D_CRT_SECURE_NO_WARNINGS -fms-runtime-lib=static app\native\print.c -o dist\Platen\platen-print.exe -lole32 -lgdi32 -luser32 -lwinspool -lwindowscodecs -luuid
+          clang -O2 -Wall -Wextra -DUNICODE -D_UNICODE -D_CRT_SECURE_NO_WARNINGS -fms-runtime-lib=static app\native\print.c -o dist\PrinterRevived\printerrevived-print.exe -lole32 -lgdi32 -luser32 -lwinspool -lwindowscodecs -luuid
           if ($LASTEXITCODE -ne 0) { throw "print helper build failed" }
-          dist\Platen\platen-print.exe -L
+          dist\PrinterRevived\printerrevived-print.exe -L
           if ($LASTEXITCODE -ne 0) { throw "listing printers failed" }
       - name: Build the app
         working-directory: app
         run: |
-          blood build scanapp.main -o ..\dist\Platen\Platen.exe
+          blood build scanapp.main -o ..\dist\PrinterRevived\PrinterRevived.exe
           if ($LASTEXITCODE -ne 0) { throw "build failed ($LASTEXITCODE)" }
-          Copy-Item ..\packaging\icon\platen.ico, ..\LICENSE ..\dist\Platen\
+          Copy-Item ..\packaging\icon\printerrevived.ico, ..\LICENSE ..\dist\PrinterRevived\
+          python ..\tools\embed-icon.py ..\packaging\icon\printerrevived.ico ..\dist\PrinterRevived\PrinterRevived.exe
+          if ($LASTEXITCODE -ne 0) { throw "embedding the icon failed" }
       - name: Check that no extra runtime is needed
         run: |
-          $dlls = foreach ($f in "Platen.exe","platen-wia.exe","platen-print.exe") { llvm-readobj --coff-imports "dist\Platen\$f" | Select-String "^\s+Name: (.*)" | ForEach-Object { $_.Matches[0].Groups[1].Value } }
+          $dlls = foreach ($f in "PrinterRevived.exe","printerrevived-wia.exe","printerrevived-print.exe") { llvm-readobj --coff-imports "dist\PrinterRevived\$f" | Select-String "^\s+Name: (.*)" | ForEach-Object { $_.Matches[0].Groups[1].Value } }
           $dlls | Sort-Object -Unique
           if ($dlls -match "vcruntime|msvcp") { throw "needs the Visual C++ runtime" }
       - name: Run a whole session with the pretend scanner
         run: |
           $env:SCANAPP_SIM_IMAGE = "$PWD\docs\color-scan-after-fix.jpg"
-          $p = Start-Process -FilePath dist\Platen\Platen.exe -ArgumentList "--self-test","$PWD\session" -Wait -PassThru -NoNewWindow -RedirectStandardError session.log
+          $p = Start-Process -FilePath dist\PrinterRevived\PrinterRevived.exe -ArgumentList "--self-test","$PWD\session" -Wait -PassThru -NoNewWindow -RedirectStandardError session.log
           Get-Content session.log
           if ($p.ExitCode -ne 0) { throw "session failed ($($p.ExitCode))" }
-          $p = Start-Process -FilePath dist\Platen\Platen.exe -ArgumentList "--self-test","$PWD\session\small","small" -Wait -PassThru -NoNewWindow
+          $p = Start-Process -FilePath dist\PrinterRevived\PrinterRevived.exe -ArgumentList "--self-test","$PWD\session\small","small" -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 0) { throw "session in a small window failed ($($p.ExitCode))" }
       - name: Use it as an AI agent would
         run: |
-          python tools\check-mcp.py dist\Platen\Platen.exe
+          python tools\check-mcp.py dist\PrinterRevived\PrinterRevived.exe
           if ($LASTEXITCODE -ne 0) { throw "agent check failed" }
       - name: Print into a file, then into a paused queue
         run: |
@@ -177,33 +180,34 @@ jobs:
           }
           $out = "$PWD\session\printed.pdf"
           Add-PrinterPort -Name $out
-          Add-Printer -Name Platen_test -DriverName "Microsoft Print To PDF" -PortName $out
-          dist\Platen\platen-print.exe -d Platen_test -n 2 session\scan-1.jpg
+          Add-Printer -Name PrinterRevived_test -DriverName "Microsoft Print To PDF" -PortName $out
+          dist\PrinterRevived\printerrevived-print.exe -d PrinterRevived_test -n 2 session\scan-1.jpg
           if ($LASTEXITCODE -ne 0) { throw "printing failed" }
           for ($i = 0; $i -lt 30 -and -not ((Test-Path $out) -and (Get-Item $out).Length -gt 5000); $i++) { Start-Sleep 1 }
           Get-Item $out
           $head = -join [char[]](Get-Content $out -AsByteStream -TotalCount 5)
           if ($head -ne "%PDF-") { throw "no page came out" }
-          Get-CimInstance Win32_Printer -Filter "Name='Platen_test'" | Invoke-CimMethod -MethodName Pause | Out-Null
-          python tools\check-mcp.py dist\Platen\Platen.exe --queue Platen_test
+          Get-CimInstance Win32_Printer -Filter "Name='PrinterRevived_test'" | Invoke-CimMethod -MethodName Pause | Out-Null
+          python tools\check-mcp.py dist\PrinterRevived\PrinterRevived.exe --queue PrinterRevived_test
           if ($LASTEXITCODE -ne 0) { throw "queue check failed" }
-          Remove-Printer -Name Platen_test
+          Remove-Printer -Name PrinterRevived_test
       - name: Build the installer
         run: |
           choco install innosetup --no-progress -y | Select-Object -Last 3
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=$env:APP_VERSION" packaging\windows\platen.iss
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=$env:APP_VERSION" packaging\windows\printerrevived.iss
           if ($LASTEXITCODE -ne 0) { throw "installer failed" }
       - name: Install it, click through the real window, uninstall it
         run: |
           $dir = "$env:RUNNER_TEMP\installed"
-          Start-Process dist\Platen-Setup-x64.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/CURRENTUSER","/DIR=$dir" -Wait
+          Start-Process dist\PrinterRevived-Setup-x64.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/CURRENTUSER","/DIR=$dir" -Wait
           Set-DisplayResolution -Width 1600 -Height 1000 -Force -ErrorAction Continue
-          tools\click-through.ps1 -App "$dir\Platen.exe" -Out session
+          tools\check-icon.ps1 -Dir $dir -Out session
+          tools\click-through.ps1 -App "$dir\PrinterRevived.exe" -Out session
           Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: dist/Platen-Setup-x64.exe
+          path: dist/PrinterRevived-Setup-x64.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()

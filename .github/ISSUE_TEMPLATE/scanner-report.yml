@@ -1,5 +1,5 @@
 name: Scanner report
-description: Tell us whether Platen works with your scanner. Good news counts too.
+description: Tell us whether PrinterRevived works with your scanner. Good news counts too.
 title: "Scanner: "
 labels: ["scanner report"]
 body:
@@ -15,8 +15,8 @@ body:
       label: What happened?
       options:
         - It works
-        - Platen finds it, but scanning fails
-        - Platen does not find it
+        - PrinterRevived finds it, but scanning fails
+        - PrinterRevived does not find it
         - The scan looks wrong
     validations: { required: true }
   - type: dropdown
@@ -28,10 +28,10 @@ body:
   - type: input
     id: version
     attributes:
-      label: System and Platen version
-      placeholder: macOS 26.1, Platen 1.0.0
+      label: System and PrinterRevived version
+      placeholder: macOS 26.1, PrinterRevived 1.0.0
   - type: textarea
     id: details
     attributes:
       label: Anything else?
-      description: What Platen said, and whether other scanning software works. Please don't attach scans of private documents.
+      description: What PrinterRevived said, and whether other scanning software works. Please don't attach scans of private documents.

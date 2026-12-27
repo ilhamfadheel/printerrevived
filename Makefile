@@ -1,9 +1,9 @@
-# Platen, and the HP drivers it scans with on macOS: HPLIP's open-source print and scan drivers,
+# PrinterRevived, and the HP drivers it scans with on macOS: HPLIP's open-source print and scan drivers,
 # built natively (universal x86_64 + arm64) for USB HP printers that HP no
 # longer supports on macOS.
 #
-#   make            -> hpcups filter, PPDs, scanner backend, hpscan, HP Scan.app, Platen.app
-#   make pkg        -> build/Platen-macOS.pkg
+#   make            -> hpcups filter, PPDs, scanner backend, hpscan, HP Scan.app, PrinterRevived.app
+#   make pkg        -> build/PrinterRevived-macOS.pkg
 #   make notarize   -> signed + notarized package (needs Developer ID certs)
 #
 # Left out: HP's proprietary libImageProcessor blob and plugin-dependent
@@ -42,8 +42,8 @@ HPCUPS_SRC := HPCupsFilter.cpp dbuscomm.cpp Compressor.cpp Mode2.cpp Mode3.cpp \
               dj3600ColorMaps.cpp RunLenEncoding.cpp
 OBJS := $(patsubst %.cpp,$(BUILD)/obj/hpcups/%.o,$(HPCUPS_SRC)) $(BUILD)/obj/common/utils.o
 
-.PHONY: all ppd pkg scan app platen notarize clean distclean
-all: $(BUILD)/hpcups ppd scan platen
+.PHONY: all ppd pkg scan app printerrevived notarize clean distclean
+all: $(BUILD)/hpcups ppd scan printerrevived
 
 # ---- upstream source: HPLIP tarball, checksum-verified, with patches/ applied --
 third_party/dl/hplip-$(HPLIP_VER).tar.gz:
@@ -168,26 +168,26 @@ app: $(BUILD)/app/HPScan packaging/app/Info.plist
 
 scan: $(BUILD)/libsane-hpaio.so $(BUILD)/hpscan app
 
-# ---- Platen: the scanner app, written in Blood (https://blood-lang.org), app/ ----
+# ---- PrinterRevived: the scanner app, written in Blood (https://blood-lang.org), app/ ----
 # Blood 0.0.23 cannot build Intel Mac programs, so this one is Apple Silicon only and
 # needs macOS 15. postinstall keeps HP Scan.app on every other Mac.
 BLOOD      ?= blood
 APP_VERSION ?= 1.0.0
-PLATEN     := $(BUILD)/Platen.app
-PLATEN_SRC := $(wildcard app/*.blood app/native/*.m app/package.lock)
+PRINTERREVIVED     := $(BUILD)/PrinterRevived.app
+PRINTERREVIVED_SRC := $(wildcard app/*.blood app/native/*.m app/package.lock)
 
-platen: $(PLATEN)/Contents/Info.plist
+printerrevived: $(PRINTERREVIVED)/Contents/Info.plist
 
-$(PLATEN)/Contents/Info.plist: $(PLATEN_SRC) packaging/app/Platen-Info.plist packaging/icon/platen.icns
-	@command -v $(BLOOD) >/dev/null || { echo "Platen needs the Blood compiler 0.0.23: https://blood-lang.org"; exit 1; }
-	rm -rf $(PLATEN) && mkdir -p $(PLATEN)/Contents/MacOS $(PLATEN)/Contents/Resources
-	cd app && $(BLOOD) pkg fetch && $(BLOOD) build scanapp.main -o $(abspath $(PLATEN))/Contents/MacOS/Platen
-	cp packaging/icon/platen.icns $(PLATEN)/Contents/Resources/
-	sed 's/@VERSION@/$(APP_VERSION)/' packaging/app/Platen-Info.plist > $@
-	codesign --force --sign "$(or $(DEVELOPER_ID),-)" $(PLATEN)
+$(PRINTERREVIVED)/Contents/Info.plist: $(PRINTERREVIVED_SRC) packaging/app/PrinterRevived-Info.plist packaging/icon/printerrevived.icns
+	@command -v $(BLOOD) >/dev/null || { echo "PrinterRevived needs the Blood compiler 0.0.23: https://blood-lang.org"; exit 1; }
+	rm -rf $(PRINTERREVIVED) && mkdir -p $(PRINTERREVIVED)/Contents/MacOS $(PRINTERREVIVED)/Contents/Resources
+	cd app && $(BLOOD) pkg fetch && $(BLOOD) build scanapp.main -o $(abspath $(PRINTERREVIVED))/Contents/MacOS/PrinterRevived
+	cp packaging/icon/printerrevived.icns $(PRINTERREVIVED)/Contents/Resources/
+	sed 's/@VERSION@/$(APP_VERSION)/' packaging/app/PrinterRevived-Info.plist > $@
+	codesign --force --sign "$(or $(DEVELOPER_ID),-)" $(PRINTERREVIVED)
 
 # ---- installer -------------------------------------------------------------
-PKG_NAME    := Platen-macOS
+PKG_NAME    := PrinterRevived-macOS
 PKG_ID      := local.hplip.legacy-printers
 PKG_VERSION ?= $(HPLIP_VER).4
 PKG         := $(BUILD)/$(PKG_NAME).pkg
@@ -222,13 +222,13 @@ $(PKG): all packaging/scripts/preinstall packaging/scripts/postinstall packaging
 	install -m 755 packaging/diagnose.sh $(PKG_ROOT)$(PREFIX)/diagnose.sh
 	echo $(PREFIX)/bin > $(PKG_ROOT)/private/etc/paths.d/HPLIP
 	ditto "$(APP)" "$(PKG_ROOT)/Applications/HP Scan.app"
-	ditto $(PLATEN) $(PKG_ROOT)/Applications/Platen.app
+	ditto $(PRINTERREVIVED) $(PKG_ROOT)/Applications/PrinterRevived.app
 	xattr -cr $(PKG_ROOT)
 ifneq ($(DEVELOPER_ID),)
 	@echo "Signing binaries with: $(DEVELOPER_ID)"
 	$(SIGN_BIN) $(PKG_ROOT)$(FILTER) $(PKG_ROOT)$(PREFIX)/bin/hpscan $(PKG_ROOT)$(PREFIX)/lib/libsane-hpaio.so
 	$(SIGN_BIN) "$(PKG_ROOT)/Applications/HP Scan.app"
-	$(SIGN_BIN) $(PKG_ROOT)/Applications/Platen.app
+	$(SIGN_BIN) $(PKG_ROOT)/Applications/PrinterRevived.app
 else
 	@echo "No Developer ID Application identity found: ad-hoc signing (fine for your own Macs)."
 	codesign --force --sign - $(PKG_ROOT)$(FILTER) $(PKG_ROOT)$(PREFIX)/bin/hpscan $(PKG_ROOT)$(PREFIX)/lib/libsane-hpaio.so
