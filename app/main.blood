@@ -40,14 +40,18 @@ linear struct Backstage {
 
 priv fn raw_path(dir: str, id: u64) -> str { std.path.join(dir, "page-$id.raw") }
 
+/// The full path of a program installed next to `exe`.
+pub fn beside(exe: str, name: str, flavor: std.path.PathFlavor) -> str {
+    std.path.join_in(flavor, std.path.parent_in(flavor, exe) ?? ".", name)
+}
+
 /// The helper for this system: HP's driver tool on a Mac, the WIA helper beside the app on Windows.
 priv fn find_helper(args: [str]) -> Helper needs { std.sys.Env, PlatformSys } {
     let me = exe_path()
     if (args.any { a => a == "--demo" }) { return Helper { program: me, first: ["--sim-helper"] } }
     if std.sys.Env.var("SCANAPP_HELPER") is .Some(p) { return Helper { program: p.clone() } }
     if std.os.target() is .Windows {
-        let dir = std.path.parent(me) ?? "."
-        return Helper { program: std.path.join(dir, "platen-wia.exe") }
+        return Helper { program: beside(me, "platen-wia.exe", .Windows) }
     }
     Helper { program: "/Library/Printers/HPLIP/bin/hpscan" }
 }
@@ -55,7 +59,7 @@ priv fn find_helper(args: [str]) -> Helper needs { std.sys.Env, PlatformSys } {
 priv fn find_press(args: [str]) -> Press needs { std.sys.Env, PlatformSys } {
     if (args.any { a => a == "--demo" }) { return .Demo }
     if std.os.target() is .Windows {
-        return .Helper(std.path.join(std.path.parent(exe_path()) ?? ".", "platen-print.exe"))
+        return .Helper(beside(exe_path(), "platen-print.exe", .Windows))
     }
     .Cups(std.sys.Env.var("SCANAPP_CUPS_DIR") ?? "/usr/bin")
 }

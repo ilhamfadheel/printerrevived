@@ -35,16 +35,24 @@ test "words from an agent become scan settings" {
 }
 
 test "paths must be complete, and ~ is the home folder" {
-    assert full_path("~/a/b.pdf", "/Users/me") == .Some("/Users/me/a/b.pdf")
-    assert full_path("~", "/Users/me") == .Some("/Users/me")
-    assert full_path("b.pdf", "/Users/me") == .None
-    assert full_path("~other/b.pdf", "/Users/me") == .None
-    assert full_path("", "/Users/me") == .None
+    assert full_path("~/a/b.pdf", "/Users/me", .Posix) == .Some("/Users/me/a/b.pdf")
+    assert full_path("~", "/Users/me", .Posix) == .Some("/Users/me")
+    assert full_path("/tmp/x.pdf", "/Users/me", .Posix) == .Some("/tmp/x.pdf")
+    assert full_path("b.pdf", "/Users/me", .Posix) == .None
+    assert full_path("~other/b.pdf", "/Users/me", .Posix) == .None
+    assert full_path("", "/Users/me", .Posix) == .None
 }
 
-@target(os: "macos")
-test "an absolute path stays as it is" {
-    assert full_path("/tmp/x.pdf", "/Users/me") == .Some("/tmp/x.pdf")
+test "Windows paths need their drive" {
+    assert full_path("C:\\a\\b.pdf", "C:\\Users\\me", .Windows) == .Some("C:\\a\\b.pdf")
+    assert full_path("~\\b.pdf", "C:\\Users\\me", .Windows) == .Some("C:\\Users\\me\\b.pdf")
+    assert full_path("\\b.pdf", "C:\\Users\\me", .Windows) == .None
+    assert full_path("C:b.pdf", "C:\\Users\\me", .Windows) == .None
+}
+
+test "helpers are looked for next to the app, never on the search path" {
+    assert beside("C:\\Program Files\\Platen\\Platen.exe", "platen-wia.exe", .Windows) == "C:\\Program Files\\Platen\\platen-wia.exe"
+    assert beside("/Applications/Platen", "x", .Posix) == "/Applications/x"
 }
 
 test "progress only ever goes up" {

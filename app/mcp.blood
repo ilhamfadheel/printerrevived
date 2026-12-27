@@ -92,14 +92,15 @@ pub fn format_of(word: str) -> Option<Format> {
 }
 
 /// A path that does not depend on the folder the agent's program happened to start in.
-pub fn full_path(path: str, home: str) -> Option<str> {
+pub fn full_path(path: str, home: str, flavor: std.path.PathFlavor) -> Option<str> {
     if path == "~" { return .Some(home.clone()) }
     if path.starts_with("~/") || path.starts_with("~\\") {
         let rest: view str = path[2..]
         let own = rest.to_owned()
-        return .Some(std.path.join(home, own))
+        return .Some(std.path.join_in(flavor, home, own))
     }
-    if !path.is_empty() && std.path.is_abs(path) { .Some(path.clone()) } else { .None }
+    let whole = if flavor is .Windows { std.path.is_fully_qualified_win(path) } else { std.path.is_abs(path) }
+    if whole { .Some(path.clone()) } else { .None }
 }
 
 /// The place of the scanner in `all`, or what to tell the agent.
@@ -338,7 +339,7 @@ priv fn is_file(path: str) -> bool needs { std.sys.Fs } {
 
 /// A name in `folder` that is free for every page.
 priv fn free_name(folder: str, f: Format, pages: u64) -> str needs { std.sys.Fs, std.sys.Clock } {
-    let stem = std.path.join(folder, default_name())
+    let stem = std.path.join_in(std.path.host_flavor(), folder, default_name())
     let path = "$stem.${f.ext()}"
     let n: u64 = 2
     while taken(path, f, pages) is .Some(_) && n < 1000 {
@@ -381,16 +382,17 @@ priv fn save_scan(mut d: Desk, a: SaveArgs) -> mcp.Tool.Result needs { std.sys.F
     let n = s.pages.len()
     let path = match a.path {
         .None => {
-            let folder = std.path.join(std.path.join(d.home, "Documents"), "Platen")
+            let on = std.path.host_flavor()
+            let folder = std.path.join_in(on, std.path.join_in(on, d.home, "Documents"), "Platen")
             std.sys.Fs.make_dir_all(folder) catch { _ => return sorry("The folder $folder could not be made. Give a path to save to.") }
             free_name(folder, f, n)
         }
         .Some(asked) => {
-            let .Some(full) = full_path(asked, d.home) else { return sorry("Give the full path, for example ~/Desktop/scan.${f.ext()}.") }
+            let .Some(full) = full_path(asked, d.home, std.path.host_flavor()) else { return sorry("Give the full path, for example ~/Desktop/scan.${f.ext()}.") }
             if is_folder(full) { free_name(full, f, n) } else { with_ext(full, f) }
         }
     }
-    let folder = std.path.parent(path) ?? ""
+    let folder = std.path.parent_in(std.path.host_flavor(), path) ?? ""
     if !is_folder(folder) { return sorry("The folder $folder does not exist.") }
     if taken(path, f, n) is .Some(old) { return sorry("$old already exists. Choose another name.") }
 
@@ -420,7 +422,7 @@ priv fn list_printers(d: Desk) -> mcp.Tool.Result needs { std.sys.Process } {
 }
 
 priv fn print_file(d: Desk, a: PrintArgs) -> mcp.Tool.Result needs { std.sys.Process, std.sys.Fs } {
-    let .Some(path) = full_path(a.path, d.home) else { return sorry("Give the full path of the file.") }
+    let .Some(path) = full_path(a.path, d.home, std.path.host_flavor()) else { return sorry("Give the full path of the file.") }
     if !is_file(path) { return sorry("There is no file at $path.") }
     if !d.press.prints(path) {
         return sorry(if d.press is .Helper(_) {

@@ -24,6 +24,7 @@ WINDOWS = os.name == "nt"
 class Agent:
     def __init__(self, *flags, **env):
         self.p = subprocess.Popen([APP, "--mcp", *flags], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  cwd=tempfile.gettempdir(),
                                   env={**os.environ, **env})
         self.inbox, self.n = queue.Queue(), 0
         threading.Thread(target=self._read, daemon=True).start()
