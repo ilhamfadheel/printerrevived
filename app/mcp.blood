@@ -1,0 +1,496 @@
+/// `Platen --mcp`: the scanner and printer as tools for an AI agent (Model Context Protocol over
+/// standard input and output, one JSON message per line). It uses the same scanner helper, pages
+/// and file writers as the window. Standard output carries only protocol messages.
+///
+/// Two rules shape the tools. A scan shows whatever lies on the glass, so the picture goes to the
+/// agent only when it asks for it. And nothing an agent does replaces a file that exists.
+namespace scanapp
+
+const NO_ARGS: str = r#"{"type":"object","properties":{},"additionalProperties":false}"#
+
+const SCAN_ARGS: str = r#"{"type":"object","properties":{
+"scanner":{"type":"string","description":"Name or id from list_scanners. Leave out if there is only one."},
+"color":{"type":"string","enum":["color","gray","black_white"],"default":"color"},
+"dpi":{"type":"integer","enum":[75,150,300,600],"default":300,"description":"300 suits documents. 600 is slow and makes large files."},
+"paper":{"type":"string","enum":["a4","letter","full_glass"],"default":"a4","description":"The part of the glass to keep."},
+"show_page":{"type":"boolean","default":false,"description":"Also return the picture, so you can read it. The page may be private: use this only when the user wants you to see it."}
+},"additionalProperties":false}"#
+
+const SAVE_ARGS: str = r#"{"type":"object","properties":{
+"path":{"type":"string","description":"Full path of the file, or of an existing folder. ~ is the home folder. Default: a dated name in ~/Documents/Platen."},
+"format":{"type":"string","enum":["pdf","jpeg","png","tiff"],"default":"pdf","description":"PDF holds all pages in one file; the others make one file per page."},
+"pages":{"type":"array","items":{"type":"integer"},"description":"Page numbers from scan_page, in the order wanted. Default: every page not saved yet."},
+"rotate":{"type":"integer","enum":[0,90,180,270],"default":0,"description":"Turn the pages clockwise by this many degrees."},
+"whiten":{"type":"boolean","default":false,"description":"Make the paper white and the ink dark. Good for text, not for photos."}
+},"additionalProperties":false}"#
+
+const PRINT_ARGS: str = r#"{"type":"object","properties":{
+"path":{"type":"string","description":"Full path of the file. ~ is the home folder. Mac: PDF, JPEG, PNG, TIFF, GIF or plain text. Windows: JPEG, PNG, TIFF, BMP or GIF."},
+"printer":{"type":"string","description":"Name from list_printers. Default: the only printer, or the system's default."},
+"copies":{"type":"integer","minimum":1,"maximum":20,"default":1},
+"gray":{"type":"boolean","default":false,"description":"Print without color."},
+"pages":{"type":"string","description":"Which pages of a PDF, like 1-3,5. Default: all. Mac only."}
+},"required":["path"],"additionalProperties":false}"#
+
+const CANCEL_ARGS: str = r#"{"type":"object","properties":{
+"job":{"type":"string","description":"Job number from print_file or list_print_jobs."}
+},"required":["job"],"additionalProperties":false}"#
+
+const GUIDE: str = "Platen controls the scanner and printer connected to this computer. To scan: ask the user to put the page face down on the glass, call scan_page once per page, then save_scan. Scan only when the user asked for it, because the glass may hold something private. Printing uses paper and ink: print only what the user asked for. Pages that are not saved are lost when this session ends."
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+struct NoArgs {}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+struct ScanArgs {
+    scanner: Option<str> = .None
+    color: str = "color"
+    dpi: u64 = 300
+    paper: str = "a4"
+    show_page: bool = false
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+struct SaveArgs {
+    path: Option<str> = .None
+    format: str = "pdf"
+    pages: Option<Vec<u64>> = .None
+    rotate: u64 = 0
+    whiten: bool = false
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+struct PrintArgs {
+    path: str
+    printer: Option<str> = .None
+    copies: u64 = 1
+    gray: bool = false
+    pages: str = ""
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+struct CancelArgs { job: str }
+
+pub fn color_of(word: str) -> Option<ColorMode> {
+    if word == "color" { .Some(.Color) } else if word == "gray" { .Some(.Gray) }
+    else if word == "black_white" { .Some(.Lineart) } else { .None }
+}
+
+pub fn paper_of(word: str) -> Option<Paper> {
+    if word == "a4" { .Some(.A4) } else if word == "letter" { .Some(.Letter) }
+    else if word == "full_glass" { .Some(.Glass) } else { .None }
+}
+
+pub fn format_of(word: str) -> Option<Format> {
+    if word == "pdf" { .Some(.Pdf) } else if word == "jpeg" { .Some(.Jpeg) }
+    else if word == "png" { .Some(.Png) } else if word == "tiff" { .Some(.Tiff) } else { .None }
+}
+
+/// A path that does not depend on the folder the agent's program happened to start in.
+pub fn full_path(path: str, home: str) -> Option<str> {
+    if path == "~" { return .Some(home.clone()) }
+    if path.starts_with("~/") || path.starts_with("~\\") {
+        let rest: view str = path[2..]
+        let own = rest.to_owned()
+        return .Some(std.path.join(home, own))
+    }
+    if !path.is_empty() && std.path.is_abs(path) { .Some(path.clone()) } else { .None }
+}
+
+/// The place of the scanner in `all`, or what to tell the agent.
+pub fn choose_scanner(all: [Device], wanted: Option<str>) -> Result<u64, str> {
+    if all.is_empty() {
+        return .Err("No scanner was found. Check that it is switched on and connected by USB.")
+    }
+    let names = ""
+    for d in all { names = if names.is_empty() { d.name.clone() } else { "$names, ${d.name}" } }
+    if wanted is .Some(w) {
+        for i in 0..all.len() {
+            if all[i].id == w || std.text.eq_ignore_ascii_case(all[i].name, w) { return .Ok(i) }
+        }
+        return .Err("There is no scanner called \"$w\". Available: $names.")
+    }
+    if all.len() == 1 { return .Ok(0) }
+    .Err("There are several scanners. Say which one: $names.")
+}
+
+/// Percent scanned. MCP wants each value above the last, also while the lamp is warming up.
+pub fn next_progress(last: f64, rows: u64, of: u64) -> f64 {
+    let now = if of == 0 { 0.0 } else { std.num.min<u64>(rows, of).to_f64() * 100.0 / of.to_f64() }
+    if now > last { now } else { last + 0.001 }
+}
+
+priv fn offer(name: str, title: str, about: str, schema: str, reads: bool, destroys: bool) -> mcp.Tool fails { mcp.Error } {
+    mcp.Tool.new(name.clone(), about.clone(), mcp.Schema.parse(schema)?)
+        .with_title(title.clone())
+        .with_annotations(mcp.Tool.Annotations {
+            read_only_hint: .Some(reads), destructive_hint: .Some(destroys), open_world_hint: .Some(false)
+        })
+}
+
+pub fn mcp_catalog() -> mcp.Catalog fails { mcp.Error } {
+    let tools: Vec<mcp.Tool> = [
+        offer("list_scanners", "Find scanners", "Lists the scanners connected to this computer. Moves nothing.", NO_ARGS, true, false)?
+        offer("scan_page", "Scan a page", "Scans what lies on the scanner's glass and keeps it as a numbered page. Takes from ten seconds to a few minutes. The page is not a file yet: call save_scan for that.", SCAN_ARGS, false, false)?
+        offer("save_scan", "Save scanned pages", "Saves scanned pages as a PDF or as pictures and returns the path. Never replaces an existing file. Saved pages stay available until the next scan.", SAVE_ARGS, false, false)?
+        offer("list_printers", "Find printers", "Lists the printers set up on this computer, the default one and their state.", NO_ARGS, true, false)?
+        // Paper and ink cannot be taken back, so clients should ask first.
+        offer("print_file", "Print a file", "Prints a file on paper. Returns the job number.", PRINT_ARGS, false, true)?
+        offer("list_print_jobs", "See waiting print jobs", "Lists print jobs that have not finished.", NO_ARGS, true, false)?
+        offer("cancel_print_job", "Cancel a print job", "Cancels a print job that has not finished.", CANCEL_ARGS, false, true)?
+    ]
+    mcp.Catalog.new(mcp.Catalog.Spec { tools })?
+}
+
+extern service McpSys {
+    fn stdin_waiting() -> i64 = "scanapp_stdin_waiting"
+}
+
+/// One agent's session.
+linear struct Desk {
+    session: mcp.Session
+    framer: mcp.LineFramer
+    line: std.bytes.Bytes
+    events: Vec<mcp.Event> = []
+    /// The agent hung up.
+    closed: bool = false
+    helper: Helper
+    press: Press
+    home: str
+    dir: str
+    devices: Vec<Device> = []
+    pages: Vec<Page> = []
+    saved: Vec<u64> = []
+    next_id: u64 = 1
+}
+
+priv fn send(mut d: Desk) needs { std.sys.Stdio } {
+    for m in d.session.take_outbound() {
+        let line: Vec<u8> = Vec.with_capacity<u8>(m.bytes.len() + 1)
+        line.push_bytes(m.bytes.view_of())
+        line.push('\n')
+        std.sys.Stdio.write_out_no_sigpipe(line) catch { _ => { d.closed = true; return } }
+    }
+}
+
+/// Reads what the agent has sent so far. Waits if there is nothing yet.
+priv fn listen(mut d: Desk) needs { std.sys.Stdio } {
+    let got = std.bytes.Bytes.new()
+    let n = std.sys.Stdio.read_in_max(mut got, 65536) catch { _ => 0 }
+    if n == 0 { d.closed = true; return }
+    let at: u64 = 0
+    while at < got.len() {
+        match d.framer.feed(got.view_range(at, got.len()), mut d.line) {
+            .Line(used) => {
+                at += used
+                if d.session.feed(d.line.view_of()) is .Some(e) { d.events.push(move e) }
+            }
+            .TooLong(used) => { at += used; d.session.reject_oversized() }
+            .NeedMore => break
+        }
+    }
+    send(mut d)
+}
+
+priv fn listen_if_waiting(mut d: Desk) needs { std.sys.Stdio, McpSys } {
+    if !d.closed && McpSys.stdin_waiting() == 1 { listen(mut d) }
+}
+
+/// Whether the agent took back this call or left.
+priv fn called_off(d: Desk, call: mcp.CallId) -> bool {
+    if d.closed { return true }
+    for e in d.events {
+        if e is .Cancelled { call: .Some(c), .. } && c == call { return true }
+    }
+    false
+}
+
+priv fn tell(text: str) -> mcp.Tool.Result { mcp.Tool.Result.text(text.clone()) }
+priv fn sorry(text: str) -> mcp.Tool.Result { mcp.Tool.Result.error(text.clone()) }
+
+priv fn find_scanners(mut d: Desk, call: mcp.CallId) -> bool
+    needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Stdio, McpSys }
+{
+    d.devices = []
+    let search = Search.start(d.helper, d.dir) catch { _ => return false }
+    // A driver that hangs must not take the session with it.
+    let until = std.sys.Clock.now() + 60000000000
+    while !(search.ended() catch { _ => true }) {
+        listen_if_waiting(mut d)
+        if called_off(d, call) || std.sys.Clock.now() > until { search.stop(); return false }
+        std.sys.Clock.sleep(std.time.millis(30))
+    }
+    d.devices = search.finish() catch { _ => [] }
+    true
+}
+
+priv fn list_scanners(mut d: Desk, call: mcp.CallId) -> mcp.Tool.Result
+    needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Stdio, McpSys }
+{
+    if !find_scanners(mut d, call) { return sorry(problem_text(2)) }
+    if d.devices.is_empty() { return tell("No scanner was found. Check that it is switched on and connected by USB.") }
+    let out = "Scanners:"
+    for v in d.devices { out = "$out\n- ${v.name} (id: ${v.id})" }
+    tell(out)
+}
+
+priv fn page_bytes(d: Desk, id: u64) -> str { raw_path(d.dir, id) }
+
+priv fn forget(mut d: Desk, ids: [u64]) needs { std.sys.Fs } {
+    let keep: Vec<Page> = []
+    for p in d.pages {
+        if (ids.any { i => i == p.id }) { let _ = try std.sys.Fs.remove_tree(page_bytes(d, p.id)) }
+        else { keep.push(p) }
+    }
+    d.pages = keep
+}
+
+priv fn picture_of(pv: Preview, paper: Paper) -> str fails { image.Error } {
+    let (w, h, rgba) = pv.shown(paper, Levels {}, 0)
+    let jpg = image.jpeg_encode_420(image.Image { w: w.to_u32(), h: h.to_u32(), pixels: rgba }, 80)?
+    std.enc.base64_str(jpg, .Standard)
+}
+
+priv fn scan_page(mut d: Desk, call: mcp.CallId, a: ScanArgs) -> mcp.Tool.Result
+    needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Stdio, McpSys }
+{
+    let .Some(mode) = color_of(a.color) else { return sorry("color must be color, gray or black_white.") }
+    let .Some(paper) = paper_of(a.paper) else { return sorry("paper must be a4, letter or full_glass.") }
+    if !(RESOLUTIONS.any { r => r == a.dpi }) { return sorry("dpi must be 75, 150, 300 or 600.") }
+    if d.devices.is_empty() && !find_scanners(mut d, call) { return sorry(problem_text(2)) }
+    let ix = match choose_scanner(d.devices, a.scanner) { .Ok(i) => i, .Err(text) => return sorry(text) }
+    let name = d.devices[ix].name.clone()
+
+    let done = d.saved.clone()
+    forget(mut d, done)
+    d.saved = []
+    let id = d.next_id
+    let raw = page_bytes(d, id)
+    let job = ScanJob.start(d.helper, d.dir, raw, d.devices[ix].id, mode, a.dpi) catch { _ => return sorry(problem_text(2)) }
+    let percent: f64 = 0.0
+    let next_note = std.sys.Clock.now()
+    let quiet_since = std.sys.Clock.now()
+    let stop_by: u64 = 0
+    let outcome: Progress = .Waiting
+    loop {
+        outcome = job.poll() catch { _ => .Failed(6) }
+        if outcome is .Done(_) | .Failed(_) { break }
+        let now = std.sys.Clock.now()
+        if outcome is .More { quiet_since = now }
+        listen_if_waiting(mut d)
+        // Four silent minutes: longer than any lamp needs to warm up.
+        if stop_by == 0 && (called_off(d, call) || now > quiet_since + 240000000000) {
+            stop_by = now + STOP_PATIENCE_NS
+            let _ = try job.ask_to_stop()
+        }
+        if stop_by > 0 && now > stop_by { break }
+        if stop_by == 0 && now >= next_note {
+            percent = next_progress(percent, job.preview.rows, job.preview.h)
+            let _ = d.session.notify_progress(call, mcp.Progress {
+                progress: percent, total: .Some(100.0)
+                message: .Some(if job.preview.rows == 0 { "Waiting for the scanner" } else { "Scanning" })
+            })
+            send(mut d)
+            next_note = now + 1000000000
+        }
+        if outcome is .Waiting { std.sys.Clock.sleep(std.time.millis(30)) }
+    }
+    let _ = try std.sys.Fs.remove_tree("$raw.stop")
+    let pv = job.close()
+    let rows = match outcome {
+        .Done(n) => n
+        .Failed(code) => {
+            let _ = try std.sys.Fs.remove_tree(raw)
+            // It may have been unplugged; look again next time.
+            d.devices = []
+            return sorry(if stop_by > 0 { "The scan was stopped." } else { problem_text(code) })
+        }
+        _ => {
+            let _ = try std.sys.Fs.remove_tree(raw)
+            return sorry("The scan was stopped.")
+        }
+    }
+    d.next_id += 1
+    d.pages.push(Page { id, hdr: ScanHeader { h: rows, ..pv.hdr }, mode, paper, levels: pv.levels() })
+    let said = "Scanned page $id on $name (${pv.hdr.dpi} dpi). It is not saved yet: call save_scan."
+    let content: Vec<mcp.Content> = [.Text(said.clone())]
+    if a.show_page {
+        let pic = picture_of(pv, paper) catch { _ => return tell("$said The picture could not be shown.") }
+        content.push(.Image { data_base64: pic, mime_type: "image/jpeg" })
+    }
+    mcp.Tool.Result { content }
+}
+
+priv fn is_folder(path: str) -> bool needs { std.sys.Fs } {
+    let st = std.sys.Fs.stat(std.sys.Fs.resolve(path) catch { _ => return false }) catch { _ => return false }
+    st.kind is .Dir
+}
+
+priv fn is_file(path: str) -> bool needs { std.sys.Fs } {
+    let st = std.sys.Fs.stat(std.sys.Fs.resolve(path) catch { _ => return false }) catch { _ => return false }
+    st.kind is .File
+}
+
+/// A name in `folder` that is free for every page.
+priv fn free_name(folder: str, f: Format, pages: u64) -> str needs { std.sys.Fs, std.sys.Clock } {
+    let stem = std.path.join(folder, default_name())
+    let path = "$stem.${f.ext()}"
+    let n: u64 = 2
+    while taken(path, f, pages) is .Some(_) && n < 1000 {
+        path = "$stem ($n).${f.ext()}"
+        n += 1
+    }
+    path
+}
+
+/// The first file that saving under this name would replace.
+priv fn taken(path: str, f: Format, pages: u64) -> Option<str> needs { std.sys.Fs } {
+    let files = if f is .Pdf { 1 } else { pages }
+    for i in 0..files {
+        let each = numbered(path, i, files)
+        if std.sys.Fs.exists(each) ?? true { return .Some(each) }
+    }
+    .None
+}
+
+priv fn save_scan(mut d: Desk, a: SaveArgs) -> mcp.Tool.Result needs { std.sys.Fs, std.sys.Clock } {
+    let .Some(f) = format_of(a.format) else { return sorry("format must be pdf, jpeg, png or tiff.") }
+    if a.rotate % 90 != 0 || a.rotate > 270 { return sorry("rotate must be 0, 90, 180 or 270.") }
+    let s = State { format: f, requests: [] }
+    match a.pages {
+        .Some(ids) => for id in ids {
+            let .Some(p) = d.pages.find { p => p.id == id } else {
+                return sorry("There is no page $id. Pages are forgotten after they are saved and a new scan starts.")
+            }
+            s.pages.push(p)
+        }
+        .None => for p in d.pages {
+            if !(d.saved.any { i => i == p.id }) { s.pages.push(p) }
+        }
+    }
+    if s.pages.is_empty() { return sorry("There is nothing to save. Call scan_page first.") }
+    for i in 0..s.pages.len() {
+        s.pages[i].turns = a.rotate / 90
+        s.pages[i].cleaned = a.whiten
+    }
+    let n = s.pages.len()
+    let path = match a.path {
+        .None => {
+            let folder = std.path.join(std.path.join(d.home, "Documents"), "Platen")
+            std.sys.Fs.make_dir_all(folder) catch { _ => return sorry("The folder $folder could not be made. Give a path to save to.") }
+            free_name(folder, f, n)
+        }
+        .Some(asked) => {
+            let .Some(full) = full_path(asked, d.home) else { return sorry("Give the full path, for example ~/Desktop/scan.${f.ext()}.") }
+            if is_folder(full) { free_name(full, f, n) } else { with_ext(full, f) }
+        }
+    }
+    let folder = std.path.parent(path) ?? ""
+    if !is_folder(folder) { return sorry("The folder $folder does not exist.") }
+    if taken(path, f, n) is .Some(old) { return sorry("$old already exists. Choose another name.") }
+
+    let job = SaveJob { path: path.clone(), format: f, pdf: PdfWriter.new() }
+    let first: Option<str> = .None
+    while first is .None {
+        first = save_step(s, d.dir, mut job) catch {
+            _ => return sorry("The file could not be saved to $path. Check that the folder can be written to and has free space.")
+        }
+    }
+    let out = "Saved $n ${if n == 1 { "page" } else { "pages" }}:"
+    let files = if f is .Pdf { 1 } else { n }
+    for i in 0..files { out = "$out\n${numbered(path, i, files)}" }
+    for p in s.pages { if !(d.saved.any { i => i == p.id }) { d.saved.push(p.id) } }
+    tell(out)
+}
+
+priv fn list_printers(d: Desk) -> mcp.Tool.Result needs { std.sys.Process } {
+    let all = d.press.printers()
+    if all.is_empty() { return tell("No printer is set up on this computer. Add it in the system's printer settings first.") }
+    let out = "Printers:"
+    for p in all {
+        out = "$out\n- ${p.name}${if p.is_default { " (default)" } else { "" }}"
+        if !p.state.is_empty() { out = "$out: ${p.state}" }
+    }
+    tell(out)
+}
+
+priv fn print_file(d: Desk, a: PrintArgs) -> mcp.Tool.Result needs { std.sys.Process, std.sys.Fs } {
+    let .Some(path) = full_path(a.path, d.home) else { return sorry("Give the full path of the file.") }
+    if !is_file(path) { return sorry("There is no file at $path.") }
+    if !d.press.prints(path) {
+        return sorry(if d.press is .Helper(_) {
+            "On Windows, Platen prints pictures only (JPEG, PNG, TIFF, BMP, GIF). Open this file in its own app to print it."
+        } else { "This kind of file cannot be printed. Use a PDF, a picture (JPEG, PNG, TIFF, GIF) or plain text." })
+    }
+    if a.copies == 0 || a.copies > MAX_COPIES { return sorry("copies must be between 1 and $MAX_COPIES.") }
+    if !a.pages.is_empty() {
+        if d.press is .Helper(_) { return sorry("Choosing pages does not work on Windows.") }
+        if !good_ranges(a.pages) { return sorry("pages must look like 1-3,5.") }
+    }
+    let printer = match choose_printer(d.press.printers(), a.printer) { .Ok(p) => p, .Err(text) => return sorry(text) }
+    let order = PrintOrder { path: path.clone(), printer: printer.clone(), copies: a.copies, gray: a.gray, pages: a.pages.clone() }
+    match d.press.print(order) {
+        .Err(text) => sorry("Not printed: $text")
+        .Ok(job) => tell("Sent ${file_name(path)} to $printer${if job.is_empty() { "" } else { " as job $job" }}. The printer does not report whether the paper came out.")
+    }
+}
+
+priv fn list_jobs(d: Desk) -> mcp.Tool.Result needs { std.sys.Process } {
+    let jobs = d.press.waiting()
+    tell(if jobs.is_empty() { "No print jobs are waiting." } else { jobs })
+}
+
+priv fn cancel_job(d: Desk, job: str) -> mcp.Tool.Result needs { std.sys.Process } {
+    if !(d.press is .Helper(_)) && !good_job(job) { return sorry("\"$job\" is not a job number. list_print_jobs shows them.") }
+    match d.press.cancel(job) { .Some(text) => sorry(text), .None => tell("Cancelled $job.") }
+}
+
+priv fn answer(mut d: Desk, call: mcp.Tool.Call) -> mcp.Tool.Result
+    needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Stdio, McpSys }
+{
+    try {
+        if call.name == "scan_page" { let a = call.decode<ScanArgs>()?; return scan_page(mut d, call.id, a) }
+        if call.name == "save_scan" { let a = call.decode<SaveArgs>()?; return save_scan(mut d, a) }
+        if call.name == "print_file" { let a = call.decode<PrintArgs>()?; return print_file(d, a) }
+        if call.name == "cancel_print_job" { let a = call.decode<CancelArgs>()?; return cancel_job(d, a.job) }
+        let _ = call.decode<NoArgs>()?
+        if call.name == "list_scanners" { return list_scanners(mut d, call.id) }
+        if call.name == "list_printers" { return list_printers(d) }
+        list_jobs(d)
+    } catch { bad => sorry("The arguments are not right: ${bad.format()}") }
+}
+
+/// Serves one agent until it hangs up.
+pub fn serve_mcp(helper: Helper, press: Press, home: str) -> u8
+    needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Env, std.sys.Stdio, McpSys }
+    fails { std.sys.IoError, mcp.Error }
+{
+    let config = mcp.Session.Config { instructions: .Some(GUIDE), ..mcp.Session.Config.new("platen", VERSION.clone()) }
+    let session = mcp.Session.new(move config, mcp_catalog()?)?
+    let framer = mcp.LineFramer.new(session.max_message_bytes())?
+    let dir = std.path.join(std.sys.temp_dir(), "platen-mcp-${std.sys.Clock.now()}")
+    std.sys.Fs.make_dir_all(dir)?
+    let d = Desk {
+        session: move session, framer: move framer, line: std.bytes.Bytes.new()
+        helper: helper.clone(), press: press.clone(), home: home.clone(), dir: dir.clone()
+    }
+    while !d.closed || !d.events.is_empty() {
+        if d.events.is_empty() { listen(mut d); continue }
+        let e = d.events.remove(0) catch { _ => break }
+        if move e is .CallTool(call) {
+            // Nobody is left to read the answer, so do not start moving anything.
+            if d.closed { continue }
+            let r = answer(mut d, call)
+            let _ = d.session.reply_tool(call.id, move r)
+            send(mut d)
+        }
+    }
+    let Desk { dir: mine, .. } = move d
+    let _ = try std.sys.Fs.remove_tree(mine)
+    0
+}

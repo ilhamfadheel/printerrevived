@@ -220,16 +220,18 @@ pub fn say_problem(mut s: State, move text: str) {
 }
 
 /// `code` is the helper's exit status; every helper uses the same ones.
-pub fn scan_failed(mut s: State, code: u64) {
-    say_problem(mut s, match code {
+pub fn problem_text(code: u64) -> str {
+    match code {
         2 => "The scanner driver is missing or damaged. Install this app again."
         3 => "No answer from the scanner. Check that it is switched on and connected by USB, then try again."
         4 => "The scanner is busy. Wait until it stops moving, then try again."
         5 => "The scanner sent no picture. Switch it off and on, then try again."
         6 => "The scan could not be stored. Check that the disk has free space."
         _ => "The scan stopped unexpectedly. Try again."
-    })
+    }
 }
+
+pub fn scan_failed(mut s: State, code: u64) { say_problem(mut s, problem_text(code)) }
 
 pub fn scan_stopped(mut s: State) { s.phase = .Idle }
 

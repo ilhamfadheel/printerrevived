@@ -1,0 +1,208 @@
+/// Printing for agents. macOS prints through CUPS (`lp`, `lpstat`, `cancel`), Windows through the
+/// helper beside the app. Demo mode only pretends, so trying Platen never uses paper.
+namespace scanapp
+
+pub struct Printer { name: str, is_default: bool = false, state: str = "" }
+
+pub struct PrintOrder {
+    path: str
+    printer: str
+    copies: u64 = 1
+    gray: bool = false
+    /// Like `1-3,5`; empty for every page.
+    pages: str = ""
+}
+
+/// Who does the printing.
+pub enum Press {
+    /// The folder with the CUPS commands.
+    Cups(str)
+    /// The Windows helper program.
+    Helper(str)
+    Demo
+}
+
+pub const MAX_COPIES: u64 = 20
+
+/// Long enough for a sleeping network printer to answer, short enough for an agent to wait.
+const PRINT_PATIENCE_NS: u64 = 60000000000
+
+pub fn ext_of(path: str) -> str {
+    let name = file_name(path)
+    let at = name.len()
+    while at > 0 && name.byte(at - 1) != '.' { at -= 1 }
+    if at == 0 { return "" }
+    let ext: view str = name[at..]
+    std.text.lower(ext)
+}
+
+priv fn is_picture(path: str) -> bool {
+    let e = ext_of(path)
+    e == "jpg" || e == "jpeg" || e == "png" || e == "tif" || e == "tiff" || e == "bmp" || e == "gif"
+}
+
+/// Whether this system can print the file as it is.
+pub fn Press.prints(p: Press, path: str) -> bool {
+    let e = ext_of(path)
+    match p {
+        .Cups(_) => (is_picture(path) && e != "bmp") || e == "pdf" || e == "txt"
+        .Helper(_) => is_picture(path)
+        .Demo => is_picture(path) || e == "pdf" || e == "txt"
+    }
+}
+
+/// `1-3,7`: numbers and ranges of numbers, separated by commas.
+pub fn good_ranges(s: str) -> bool {
+    let digits: u64 = 0
+    let dash = false
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if c >= '0' && c <= '9' { digits += 1 }
+        else if c == '-' && digits > 0 && !dash { dash = true; digits = 0 }
+        else if c == ',' && digits > 0 { dash = false; digits = 0 }
+        else { return false }
+    }
+    digits > 0
+}
+
+/// `Printer_Name-12`. Printer names in CUPS hold no spaces.
+pub fn good_job(s: str) -> bool {
+    if s.is_empty() || s.byte(0) == '-' { return false }
+    let at = s.len()
+    while at > 0 && s.byte(at - 1) >= '0' && s.byte(at - 1) <= '9' { at -= 1 }
+    if at == s.len() || at < 2 || s.byte(at - 1) != '-' { return false }
+    for i in 0..s.len() {
+        if s.byte(i) <= ' ' { return false }
+    }
+    true
+}
+
+pub fn lp_args(o: PrintOrder) -> Vec<str> {
+    let args: Vec<str> = ["-d", o.printer.clone(), "-n", "${o.copies}", "-t", file_name(o.path)]
+    if o.gray { args.push("-o"); args.push("print-color-mode=monochrome") }
+    if !o.pages.is_empty() { args.push("-o"); args.push("page-ranges=${o.pages}") }
+    if is_picture(o.path) { args.push("-o"); args.push("fit-to-page") }
+    args.push(o.path.clone())
+    args
+}
+
+/// `lp` answers in the system's language, but the job number always starts with the printer's name.
+pub fn job_in(out: str, printer: str) -> Option<str> {
+    for line in out.lines() {
+        for word in line.split(" ") {
+            if word.starts_with("$printer-") && good_job(word) { return .Some(word.clone()) }
+        }
+    }
+    .None
+}
+
+/// Reads `lpstat -e` (one name per line) and `lpstat -d` (`...: name`).
+pub fn cups_printers(names: str, preset: str) -> Vec<Printer> {
+    let first = ""
+    let parts = preset.trim().split(": ")
+    if parts.len() == 2 { first = parts[1].clone() }
+    let found: Vec<Printer> = []
+    for line in names.lines() {
+        let name = line.trim()
+        if !name.is_empty() { found.push(Printer { is_default: name == first, name }) }
+    }
+    found
+}
+
+/// Reads the `name<TAB>1 if default<TAB>state` lines of the Windows helper.
+pub fn helper_printers(out: str) -> Vec<Printer> {
+    let found: Vec<Printer> = []
+    for line in out.lines() {
+        let parts = line.split("\t")
+        if parts.len() == 3 {
+            found.push(Printer { name: parts[0].clone(), is_default: parts[1] == "1", state: parts[2].trim() })
+        }
+    }
+    found
+}
+
+priv fn printer_names(all: [Printer]) -> str {
+    let out = ""
+    for p in all { out = if out.is_empty() { p.name.clone() } else { "$out, ${p.name}" } }
+    out
+}
+
+/// The name to print to, or what to tell the agent.
+pub fn choose_printer(all: [Printer], wanted: Option<str>) -> Result<str, str> {
+    if all.is_empty() { return .Err("No printer is set up on this computer. Add it in the system's printer settings first.") }
+    if wanted is .Some(name) {
+        for p in all { if p.name == name { return .Ok(p.name.clone()) } }
+        return .Err("There is no printer called \"$name\". Available: ${printer_names(all)}.")
+    }
+    if all.len() == 1 { return .Ok(all[0].name.clone()) }
+    for p in all { if p.is_default { return .Ok(p.name.clone()) } }
+    .Err("There are several printers and no default. Say which one: ${printer_names(all)}.")
+}
+
+struct Ran { ok: bool, out: str, err: str }
+
+priv fn run_tool(program: str, args: [str]) -> Ran needs { std.sys.Process } {
+    let cmd = std.sys.command(program)
+    for a in args { std.sys.arg(mut cmd, a) }
+    cmd.timeout_ns = PRINT_PATIENCE_NS
+    let done = std.sys.Process.run_status(cmd) catch {
+        _ => return Ran { ok: false, out: "", err: "The printing system did not answer." }
+    }
+    Ran { ok: done.status is .Code(0), out: done.stdout.clone(), err: done.stderr.trim() }
+}
+
+priv fn why(r: Ran, otherwise: str) -> str { if r.err.is_empty() { otherwise.clone() } else { r.err.clone() } }
+
+pub fn Press.printers(p: Press) -> Vec<Printer> needs { std.sys.Process } {
+    match p {
+        .Demo => [Printer { name: "Demo_printer", is_default: true, state: "pretend printer, uses no paper" }]
+        .Helper(program) => helper_printers(run_tool(program, ["-L"]).out)
+        .Cups(dir) => {
+            let names = run_tool(std.path.join(dir, "lpstat"), ["-e"])
+            let found = cups_printers(names.out, run_tool(std.path.join(dir, "lpstat"), ["-d"]).out)
+            for i in 0..found.len() {
+                let st = run_tool(std.path.join(dir, "lpstat"), ["-p", found[i].name.clone()])
+                found[i].state = st.out.trim()
+            }
+            found
+        }
+    }
+}
+
+/// The job number, or what went wrong.
+pub fn Press.print(p: Press, o: PrintOrder) -> Result<str, str> needs { std.sys.Process } {
+    match p {
+        .Demo => .Ok("${o.printer}-1")
+        .Helper(program) => {
+            let args: Vec<str> = ["-d", o.printer.clone(), "-n", "${o.copies}"]
+            if o.gray { args.push("-g") }
+            args.push(o.path.clone())
+            let r = run_tool(program, args)
+            if r.ok { .Ok(r.out.trim()) } else { .Err(why(r, "Windows did not accept the print job.")) }
+        }
+        .Cups(dir) => {
+            let r = run_tool(std.path.join(dir, "lp"), lp_args(o))
+            if !r.ok { return .Err(why(r, "The printing system did not accept the job.")) }
+            .Ok(job_in(r.out, o.printer) ?? "")
+        }
+    }
+}
+
+/// Jobs that have not finished, as the system lists them.
+pub fn Press.waiting(p: Press) -> str needs { std.sys.Process } {
+    match p {
+        .Demo => ""
+        .Helper(program) => run_tool(program, ["-J"]).out.trim()
+        .Cups(dir) => run_tool(std.path.join(dir, "lpstat"), ["-o"]).out.trim()
+    }
+}
+
+/// Nothing when the job was cancelled, or what went wrong.
+pub fn Press.cancel(p: Press, job: str) -> Option<str> needs { std.sys.Process } {
+    let r = match p {
+        .Demo => Ran { ok: true, out: "", err: "" }
+        .Helper(program) => run_tool(program, ["-c", job.clone()])
+        .Cups(dir) => run_tool(std.path.join(dir, "cancel"), [job.clone()])
+    }
+    if r.ok { .None } else { .Some(why(r, "The job could not be cancelled. It may have finished already.")) }
+}

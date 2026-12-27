@@ -1,0 +1,58 @@
+namespace scanapp
+
+test "the tool list is valid and says what each tool may do" {
+    let c = mcp_catalog()?
+    let tools = c.tools()
+    assert tools.len() == 7
+    for t in tools {
+        assert t.annotations is .Some(_)
+        assert t.description is .Some(_)
+    }
+}
+
+test "a scanner is chosen by name or id, or when it is the only one" {
+    let a = Device { id: "hpaio:/usb/A?serial=1", name: "HP Deskjet F2400" }
+    let b = Device { id: "hpaio:/usb/B?serial=2", name: "HP DeskJet 2130" }
+    let one = [a.clone()]
+    let two = [a, b]
+    assert choose_scanner(one, .None) is .Ok(0)
+    assert choose_scanner(two, .None) is .Err(_)
+    assert choose_scanner([], .None) is .Err(_)
+    assert choose_scanner(two, .Some("hp deskjet 2130")) is .Ok(1)
+    assert choose_scanner(two, .Some("hpaio:/usb/A?serial=1")) is .Ok(0)
+    assert choose_scanner(two, .Some("Canon")) is .Err(_)
+}
+
+test "words from an agent become scan settings" {
+    assert color_of("color") == .Some(.Color)
+    assert color_of("gray") == .Some(.Gray)
+    assert color_of("black_white") == .Some(.Lineart)
+    assert color_of("sepia") == .None
+    assert paper_of("full_glass") == .Some(.Glass)
+    assert paper_of("a5") == .None
+    assert format_of("jpeg") == .Some(.Jpeg)
+    assert format_of("docx") == .None
+}
+
+test "paths must be complete, and ~ is the home folder" {
+    assert full_path("~/a/b.pdf", "/Users/me") == .Some("/Users/me/a/b.pdf")
+    assert full_path("~", "/Users/me") == .Some("/Users/me")
+    assert full_path("b.pdf", "/Users/me") == .None
+    assert full_path("~other/b.pdf", "/Users/me") == .None
+    assert full_path("", "/Users/me") == .None
+}
+
+@target(os: "macos")
+test "an absolute path stays as it is" {
+    assert full_path("/tmp/x.pdf", "/Users/me") == .Some("/tmp/x.pdf")
+}
+
+test "progress only ever goes up" {
+    let p = next_progress(0.0, 0, 100)
+    assert p > 0.0
+    let q = next_progress(p, 0, 100)
+    assert q > p
+    assert next_progress(q, 50, 100) == 50.0
+    assert next_progress(50.0, 50, 100) > 50.0
+    assert next_progress(99.9, 400, 100) < 101.0
+}

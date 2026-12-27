@@ -24,6 +24,15 @@ uint64_t scanapp_exe_path(uint8_t *out, size_t cap)
     return len > 0 ? (uint64_t)len : 0;
 }
 
+/* 1 if reading standard input would not wait: there is data, or the other side hung up. */
+int64_t scanapp_stdin_waiting(void)
+{
+    HANDLE in = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD ready = 0;
+    if (GetFileType(in) != FILE_TYPE_PIPE) return 1;
+    return !PeekNamedPipe(in, NULL, 0, NULL, &ready, NULL) || ready > 0;
+}
+
 static BOOL CALLBACK icon_one(HWND w, LPARAM path)
 {
     for (int big = 0; big <= 1; big++) {

@@ -2,6 +2,7 @@
 #import <AppKit/AppKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <mach-o/dyld.h>
+#include <poll.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +22,13 @@ uint64_t scanapp_exe_path(uint8_t *out, size_t cap)
     if (len > cap) return 0;
     memcpy(out, real, len);
     return len;
+}
+
+/* 1 if reading standard input would not wait: there is data, or the other side hung up. */
+int64_t scanapp_stdin_waiting(void)
+{
+    struct pollfd p = { 0, POLLIN, 0 };
+    return poll(&p, 1, 0) > 0;
 }
 
 /* The app bundle carries the icon. */

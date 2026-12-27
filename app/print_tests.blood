@@ -1,0 +1,79 @@
+namespace scanapp
+
+priv fn joined(args: [str]) -> str {
+    let out: str = ""
+    for a in args { out = if out.is_empty() { a.clone() } else { "$out|$a" } }
+    out
+}
+
+test "a print order becomes lp arguments" {
+    let o = PrintOrder { path: "/t/a b.pdf", printer: "HP_2130" }
+    assert joined(lp_args(o)) == "-d|HP_2130|-n|1|-t|a b.pdf|/t/a b.pdf"
+}
+
+test "copies, gray and a page range are passed on" {
+    let o = PrintOrder { path: "/t/a.pdf", printer: "HP", copies: 3, gray: true, pages: "1-2,5" }
+    assert joined(lp_args(o)) == "-d|HP|-n|3|-t|a.pdf|-o|print-color-mode=monochrome|-o|page-ranges=1-2,5|/t/a.pdf"
+}
+
+test "pictures are fitted to the paper" {
+    let o = PrintOrder { path: "/t/a.JPG", printer: "HP" }
+    assert joined(lp_args(o)) == "-d|HP|-n|1|-t|a.JPG|-o|fit-to-page|/t/a.JPG"
+}
+
+test "page ranges hold only numbers" {
+    assert good_ranges("1")
+    assert good_ranges("1-3,7")
+    assert !good_ranges("")
+    assert !good_ranges("1 -o raw")
+    assert !good_ranges("a")
+    assert !good_ranges("-3")
+    assert !good_ranges("1-")
+    assert !good_ranges("1,,2")
+}
+
+test "the job number is found whatever language lp answers in" {
+    assert job_in("request id is HP_2130-12 (1 file(s))\n", "HP_2130") == .Some("HP_2130-12")
+    assert job_in("Anfrage-ID ist HP-2130-7 (1 Datei(en))", "HP-2130") == .Some("HP-2130-7")
+    assert job_in("lp: Error - no default destination", "HP") == .None
+}
+
+test "only real job numbers can be cancelled" {
+    assert good_job("HP_2130-12")
+    assert good_job("HP-2130-7")
+    assert !good_job("-a")
+    assert !good_job("HP_2130")
+    assert !good_job("HP_2130-")
+    assert !good_job("a b-1")
+    assert !good_job("-u-1")
+}
+
+test "printers and the default come from lpstat" {
+    let found = cups_printers("HP_2130\nOffice\n", "system default destination: Office\n")
+    assert found.len() == 2
+    assert found[0].name == "HP_2130" && !found[0].is_default
+    assert found[1].name == "Office" && found[1].is_default
+    assert cups_printers("", "no system default destination\n").is_empty()
+}
+
+test "printers come from the Windows helper with their default and state" {
+    let found = helper_printers("HP 2130\t1\tready\nMicrosoft Print to PDF\t0\toffline\nbroken line\n")
+    assert found.len() == 2
+    assert found[0].name == "HP 2130" && found[0].is_default && found[0].state == "ready"
+    assert found[1].state == "offline"
+}
+
+test "a printer is chosen by name, or when there is no doubt" {
+    let a = Printer { name: "A" }
+    let b = Printer { name: "B" }
+    let d = Printer { name: "D", is_default: true }
+    let one = [a.clone()]
+    let preset = [a.clone(), d]
+    let two = [a, b]
+    assert choose_printer(one, .None) is .Ok("A")
+    assert choose_printer(preset, .None) is .Ok("D")
+    assert choose_printer(two, .None) is .Err(_)
+    assert choose_printer([], .None) is .Err(_)
+    assert choose_printer(two, .Some("B")) is .Ok("B")
+    assert choose_printer(two, .Some("-o")) is .Err(_)
+}

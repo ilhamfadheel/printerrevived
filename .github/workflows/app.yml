@@ -49,6 +49,8 @@ jobs:
           build/Platen.app/Contents/MacOS/Platen --self-test "$PWD/session/small" small
           test "$(stat -f %Lp session/scan.pdf)" = 644
           file session/scan*
+      - name: Use it as an AI agent would
+        run: python3 tools/check-mcp.py build/Platen.app/Contents/MacOS/Platen --cups
       - name: Install the package and look at the result
         run: |
           sudo installer -pkg build/Platen-macOS.pkg -target /
@@ -57,6 +59,13 @@ jobs:
           test ! -e "/Applications/HP Scan.app"
           codesign --verify --strict /Applications/Platen.app
           /Library/Printers/HPLIP/bin/hpscan -L
+      - name: Print from the installed app into a paused queue that leads nowhere
+        run: |
+          ppd=$(find /Library/Printers/PPDs/Contents/Resources/HPLIP -iname '*2130*' | head -1)
+          sudo lpadmin -p Platen_test -E -v socket://127.0.0.1:9 -P "$ppd"
+          sudo cupsdisable Platen_test
+          python3 tools/check-mcp.py /Applications/Platen.app/Contents/MacOS/Platen --queue Platen_test
+          sudo lpadmin -x Platen_test
       - name: Click through the installed app
         continue-on-error: true   # the runner image decides whether scripts may click
         run: sh tools/click-through.sh /Applications/Platen.app "$PWD/session"
@@ -132,6 +141,12 @@ jobs:
           "listing scanners: exit $LASTEXITCODE (0 none attached, 2 no WIA on this server)"
           if ($LASTEXITCODE -notin 0, 2) { throw "listing scanners failed" }
           exit 0
+      - name: Build the print helper
+        run: |
+          clang -O2 -Wall -Wextra -DUNICODE -D_UNICODE -D_CRT_SECURE_NO_WARNINGS -fms-runtime-lib=static app\native\print.c -o dist\Platen\platen-print.exe -lole32 -lgdi32 -luser32 -lwinspool -lwindowscodecs -luuid
+          if ($LASTEXITCODE -ne 0) { throw "print helper build failed" }
+          dist\Platen\platen-print.exe -L
+          if ($LASTEXITCODE -ne 0) { throw "listing printers failed" }
       - name: Build the app
         working-directory: app
         run: |
@@ -140,7 +155,7 @@ jobs:
           Copy-Item ..\packaging\icon\platen.ico, ..\LICENSE ..\dist\Platen\
       - name: Check that no extra runtime is needed
         run: |
-          $dlls = foreach ($f in "Platen.exe","platen-wia.exe") { llvm-readobj --coff-imports "dist\Platen\$f" | Select-String "^\s+Name: (.*)" | ForEach-Object { $_.Matches[0].Groups[1].Value } }
+          $dlls = foreach ($f in "Platen.exe","platen-wia.exe","platen-print.exe") { llvm-readobj --coff-imports "dist\Platen\$f" | Select-String "^\s+Name: (.*)" | ForEach-Object { $_.Matches[0].Groups[1].Value } }
           $dlls | Sort-Object -Unique
           if ($dlls -match "vcruntime|msvcp") { throw "needs the Visual C++ runtime" }
       - name: Run a whole session with the pretend scanner
@@ -151,6 +166,28 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "session failed ($($p.ExitCode))" }
           $p = Start-Process -FilePath dist\Platen\Platen.exe -ArgumentList "--self-test","$PWD\session\small","small" -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 0) { throw "session in a small window failed ($($p.ExitCode))" }
+      - name: Use it as an AI agent would
+        run: |
+          python tools\check-mcp.py dist\Platen\Platen.exe
+          if ($LASTEXITCODE -ne 0) { throw "agent check failed" }
+      - name: Print into a file, then into a paused queue
+        run: |
+          if (-not (Get-PrinterDriver -Name "Microsoft Print To PDF" -ErrorAction SilentlyContinue)) {
+            Enable-WindowsOptionalFeature -Online -NoRestart -FeatureName Printing-PrintToPDFServices-Features | Out-Null
+          }
+          $out = "$PWD\session\printed.pdf"
+          Add-PrinterPort -Name $out
+          Add-Printer -Name Platen_test -DriverName "Microsoft Print To PDF" -PortName $out
+          dist\Platen\platen-print.exe -d Platen_test -n 2 session\scan-1.jpg
+          if ($LASTEXITCODE -ne 0) { throw "printing failed" }
+          for ($i = 0; $i -lt 30 -and -not ((Test-Path $out) -and (Get-Item $out).Length -gt 5000); $i++) { Start-Sleep 1 }
+          Get-Item $out
+          $head = -join [char[]](Get-Content $out -AsByteStream -TotalCount 5)
+          if ($head -ne "%PDF-") { throw "no page came out" }
+          Get-CimInstance Win32_Printer -Filter "Name='Platen_test'" | Invoke-CimMethod -MethodName Pause | Out-Null
+          python tools\check-mcp.py dist\Platen\Platen.exe --queue Platen_test
+          if ($LASTEXITCODE -ne 0) { throw "queue check failed" }
+          Remove-Printer -Name Platen_test
       - name: Build the installer
         run: |
           choco install innosetup --no-progress -y | Select-Object -Last 3
