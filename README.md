@@ -20,6 +20,7 @@ Platen is for scanners that only have a USB cable: no Wi-Fi, no network, no phon
 - Rotate pages, whiten the paper, put pages in order.
 - Save everything as one PDF, or as JPEG, PNG or TIFF.
 - Color, gray, or black and white, from 75 to 600 dpi.
+- Let an AI agent scan and print for you, through MCP.
 
 ## Will mine work?
 
@@ -43,6 +44,16 @@ Platen is not signed, so your computer will warn you.
 - **Windows:** click **More info**, then **Run anyway**.
 
 To remove it on a Mac, run `sudo /Library/Printers/HPLIP/uninstall.sh`. On Windows, use Settings → Apps.
+
+## Use it from an AI agent
+
+Platen has an MCP server built in. In Claude Code on a Mac:
+
+```bash
+claude mcp add --scope user platen -- /Applications/Platen.app/Contents/MacOS/Platen --mcp
+```
+
+[docs/agents.md](docs/agents.md) covers other apps, Windows, and what an agent can and cannot do.
 
 ## Contributing
 

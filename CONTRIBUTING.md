@@ -35,6 +35,8 @@ On Windows, follow the steps in [`.github/workflows/app.yml`](.github/workflows/
 
 - `app/state.blood` holds what the window shows and how it reacts. It touches no files and no scanner, so test here first.
 - `app/view.blood` draws it. `app/main.blood` carries out what the state asks for.
+- `app/mcp.blood` offers the same scanner to AI agents, and `app/print.blood` prints for them. Check both with
+  `python3 tools/check-mcp.py build/Platen.app/Contents/MacOS/Platen --cups`; it needs no scanner or printer.
 - `app/job.blood` runs a helper program and follows the file it writes. macOS uses `src/hpscan.c`, Windows
   `app/native/wia.c`, the demo `app/sim.blood`. All three take the same arguments and return the same exit codes.
 
