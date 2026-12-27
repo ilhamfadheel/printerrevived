@@ -22,6 +22,9 @@ env:
 jobs:
   macos:
     name: macOS package
+    # GitHub often has no free Mac and then fails the job without running it. Pushes are checked
+    # with tools/check.sh on a real Mac first; this job is for pull requests and for running by hand.
+    if: github.event_name != 'push'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -30,7 +33,7 @@ jobs:
           persist-credentials: false
       - name: Install Blood
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/install.sh" "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/install.sh" "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh"
           sh "$RUNNER_TEMP/install.sh" --version "$BLOOD_VERSION" --root "$RUNNER_TEMP/blood"
           echo "$RUNNER_TEMP/blood/bin" >> "$GITHUB_PATH"
       - name: Test
@@ -116,7 +119,7 @@ jobs:
           & "C:\Program Files\LLVM\bin\clang.exe" --version
       - name: Install Blood
         run: |
-          curl.exe -fsSL -o install.ps1 "https://raw.githubusercontent.com/anomalyco/blood/v$env:BLOOD_VERSION/tools/install/install.ps1"
+          curl.exe -fsSL --retry 5 --retry-all-errors -o install.ps1 "https://raw.githubusercontent.com/anomalyco/blood/v$env:BLOOD_VERSION/tools/install/install.ps1"
           pwsh -NoProfile -File install.ps1 -Version $env:BLOOD_VERSION -InstallRoot "$env:RUNNER_TEMP\blood" -NoPathUpdate
           if ($LASTEXITCODE -ne 0) { throw "Blood install failed" }
           Remove-Item install.ps1

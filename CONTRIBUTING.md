@@ -29,6 +29,9 @@ build/PrinterRevived.app/Contents/MacOS/PrinterRevived --self-test out   # a who
 make pkg                                             # the installer, build/PrinterRevived-macOS.pkg
 ```
 
+Before you push, run `bash tools/check.sh` (it also needs [uv](https://docs.astral.sh/uv/)). It builds the Mac installer from
+nothing and runs every check that needs no scanner.
+
 On Windows, follow the steps in [`.github/workflows/app.yml`](.github/workflows/app.yml).
 
 ## How the code is laid out
