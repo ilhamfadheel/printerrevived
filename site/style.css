@@ -32,6 +32,7 @@ header .wrap { display: flex; flex-wrap: wrap; gap: .25rem 2rem; align-items: ce
 nav { display: flex; gap: clamp(1rem, 3vw, 2rem); font-size: 1rem; font-weight: 500; }
 nav a { color: inherit; text-decoration: none; padding-block: .375rem; }
 nav a:hover { text-decoration: underline; }
+nav .github { display: inline-flex; align-items: center; gap: .4375rem; }
 
 .button {
   display: inline-block; padding: .75rem 1.5rem; border-radius: 6px; border: 1px solid var(--line);
@@ -42,21 +43,51 @@ nav a:hover { text-decoration: underline; }
 .button.main:hover { background: var(--accent-dark); }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 
-.hero { background: var(--glass); padding-block: clamp(2.5rem, 6vw, 4.5rem) 0; overflow: hidden; }
-.hero .intro { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem 4rem; align-items: end; }
-.hero .intro p { font-size: clamp(1.125rem, 1.6vw, 1.3125rem); line-height: 1.5; margin-bottom: 1.5rem; }
-.hero .intro .needs { font-size: 1rem; color: #3f4b48; margin: .875rem 0 0; }
-
-/* The real app. A sheet of empty glass covers the page and the lamp uncovers it, once. */
-.window { position: relative; margin: clamp(2rem, 5vw, 3.5rem) 0 0; border-radius: 10px 10px 0 0; overflow: hidden; border: 1px solid #b4bfbd; border-bottom: 0; box-shadow: 0 18px 50px rgb(23 33 31 / .18); }
+/* Direction: Google Stitch, "Headline as the picture". One lamp line runs through the headline to the app. */
+@font-face {
+  font-family: "Space Grotesk"; src: url("fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 400 700; font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans"; src: url("fonts/dm-sans.woff2") format("woff2");
+  font-weight: 400 700; font-display: swap;
+}
+/* How far down the headline the scanner lamp has come. */
+@property --lamp-at { syntax: "<percentage>"; inherits: true; initial-value: 88%; }
+.hero { --ink: #191c1b; --quiet: #3e4947; --accent-dark: #00514b; overflow: hidden; background: #f2f4f2; color: var(--ink); font-family: "DM Sans", system-ui, sans-serif; }
+.hero .button { border-color: var(--ink); border-radius: 0; }
+.hero .button:hover { background: #e7e9e6; }
+.hero .button.main { border-color: var(--accent); }
+.hero .button.main:hover { background: var(--accent-dark); }
+.hero .wrap {
+  display: grid; grid-template-columns: 45fr 55fr; gap: clamp(2rem, 3.4vw, 3.5rem) clamp(1rem, 1.6vw, 2rem);
+  align-items: center; padding-block: clamp(2.5rem, 4.4vw, 4.5rem) clamp(2.5rem, 4vw, 4rem);
+}
+.hero h1 { position: relative; font-family: "Space Grotesk", system-ui, sans-serif; font-size: clamp(4rem, 7.9vw, 7.125rem); line-height: .93; letter-spacing: -.05em; white-space: nowrap; margin-left: -.04em; }
+.hero h1 span { display: block; }
+.crisp { clip-path: inset(-10% -10% calc(100% - var(--lamp-at)) -10%); }
+.dots {
+  position: absolute; inset: 0; clip-path: inset(var(--lamp-at) -10% -10% -10%); color: transparent;
+  background: radial-gradient(circle, rgb(25 28 27 / .6) 29%, transparent 32%) 0 0 / .052em .052em; -webkit-background-clip: text; background-clip: text;
+  padding-bottom: .1em;
+}
+.lamp { position: absolute; top: var(--lamp-at); left: -100vw; width: 300vw; height: 3px; margin-top: -1px; background: var(--accent); }
+.window { position: relative; z-index: 1; overflow: hidden; border: 1px solid var(--ink); }
 .window img { display: block; width: 100%; height: auto; }
+.hero .lead { font-size: clamp(1.125rem, 1.4vw, 1.3125rem); line-height: 1.5; max-width: 34em; align-self: start; color: var(--quiet); }
+.get { justify-self: end; }
+.hero .needs { font-size: .9375rem; color: var(--quiet); margin-top: .75rem; }
+
+/* The page in the real screenshot starts as empty glass; the lamp uncovers it, once. */
 .scan { position: absolute; left: 24.35%; top: 12.5%; width: 38.45%; height: 80.3%; overflow: hidden; pointer-events: none; visibility: hidden; }
 .scan i { position: absolute; inset: 0; background: #e2e7e6; border-top: 3px solid var(--lamp); }
 .scan i::before { content: ""; position: absolute; inset: 0 0 auto; height: 12%; background: linear-gradient(rgb(47 224 200 / .5), transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  .scan { animation: covered 4.6s step-end both; }
-  .scan i { animation: lamp 3.8s .7s linear both; }
+  .hero h1 { animation: read 2.6s .4s linear both; }
+  .scan { animation: covered 3s step-end both; }
+  .scan i { animation: lamp 2.6s .4s linear both; }
 }
+@keyframes read { from { --lamp-at: 0%; } to { --lamp-at: 88%; } }
 @keyframes covered { from { visibility: visible; } to { visibility: hidden; } }
 @keyframes lamp { to { transform: translateY(101%); } }
 
@@ -91,8 +122,15 @@ footer p + p { margin-top: .5rem; }
 .models { list-style: none; margin: 0; padding: 0; columns: 15rem; column-gap: 2rem; font-size: 1rem; }
 .models li { padding-block: .1875rem; break-inside: avoid; }
 
+@media (max-width: 1080px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); }
+  .hero h1 { font-size: min(17.4vw, 11rem); }
+  .hero .window { order: 3; }
+  .hero .get { justify-self: start; }
+}
 @media (max-width: 800px) {
-  .hero .intro, .split { grid-template-columns: 1fr; }
+  .hero .get { width: 100%; }
+  .split { grid-template-columns: 1fr; }
   dl div { grid-template-columns: 1fr; }
   .button { width: 100%; text-align: center; }
   /* The whole window is unreadable on a phone: show the page being scanned. */
