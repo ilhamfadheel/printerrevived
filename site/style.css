@@ -99,10 +99,6 @@ section.sheet { background: var(--paper); }
 .split { display: grid; grid-template-columns: 5fr 6fr; gap: 1.5rem 4rem; }
 .quiet { color: var(--quiet); }
 .stack > * + * { margin-top: 1.25rem; }
-.facts { list-style: none; margin: 0; padding: 0; }
-.facts li { padding-block: 1rem; border-bottom: 1px solid var(--line); }
-.facts li:first-child { padding-top: .25rem; }
-.facts li:last-child { border: 0; }
 .why p { font-size: clamp(1.1875rem, 1.8vw, 1.4375rem); line-height: 1.55; }
 
 .find { margin-top: 2.5rem; }
