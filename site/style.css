@@ -43,7 +43,7 @@ nav .github { display: inline-flex; align-items: center; gap: .4375rem; }
 .button.main:hover { background: var(--accent-dark); }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 
-/* Direction: Google Stitch, "Headline as the picture". One lamp line runs through the headline, above the app. */
+/* Direction: Google Stitch, "Headline as the picture". One lamp line runs through the headline to the app. */
 @font-face {
   font-family: "Space Grotesk"; src: url("fonts/space-grotesk.woff2") format("woff2");
   font-weight: 400 700; font-display: swap;
@@ -60,22 +60,24 @@ nav .github { display: inline-flex; align-items: center; gap: .4375rem; }
 .hero .button.main { border-color: var(--accent); }
 .hero .button.main:hover { background: var(--accent-dark); }
 .hero .wrap {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(2rem, 2.6vw, 2.5rem) clamp(2rem, 4.5vw, 4.5rem);
-  padding-block: clamp(2rem, 3.2vw, 3rem) clamp(2.5rem, 4vw, 4rem);
+  display: grid; grid-template-columns: minmax(0, 36fr) minmax(0, 64fr); grid-template-rows: 1fr auto auto 1fr; gap: 0 clamp(1.75rem, 3vw, 3rem);
+  padding-block: clamp(2.5rem, 4.4vw, 4.5rem);
 }
-.hero h1 { position: relative; font-family: "Space Grotesk", system-ui, sans-serif; font-size: clamp(4rem, 7.9vw, 7.125rem); line-height: .93; letter-spacing: -.05em; white-space: nowrap; margin-left: -.04em; }
+.hero h1 { position: relative; font-family: "Space Grotesk", system-ui, sans-serif; font-size: clamp(3.75rem, 5.7vw, 5.25rem); line-height: .93; grid-row: 2; align-self: start; justify-self: start; letter-spacing: -.05em; white-space: nowrap; margin-left: -.04em; }
 .hero h1 span { display: block; }
 .crisp { clip-path: inset(-10% -10% calc(100% - var(--lamp-at)) -10%); }
+.dots::before { content: "Your old\A HP scanner\A still works."; white-space: pre; }
 .dots {
   position: absolute; inset: 0; clip-path: inset(var(--lamp-at) -10% -10% -10%); color: transparent;
   background: radial-gradient(circle, rgb(25 28 27 / .6) 29%, transparent 32%) 0 0 / .052em .052em; -webkit-background-clip: text; background-clip: text;
   padding-bottom: .1em;
 }
 .lamp { position: absolute; top: var(--lamp-at); left: -100vw; width: 300vw; height: 3px; margin-top: -1px; background: var(--accent); }
-.window { grid-column: 1 / -1; position: relative; z-index: 1; overflow: hidden; border: 1px solid var(--ink); }
+.window { grid-area: 1 / 2 / -1 / 3; align-self: center; position: relative; z-index: 1; overflow: hidden; border: 1px solid var(--ink); }
 .window img { display: block; width: 100%; height: auto; }
-.hero .lead { font-size: clamp(1.0625rem, 1.4vw, 1.3125rem); line-height: 1.5; max-width: 34em; color: var(--quiet); }
-.pitch { padding-top: clamp(0rem, 6vw - 4.6rem, .75rem); }
+.hero .lead { font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); line-height: 1.5; max-width: 34em; color: var(--quiet); }
+.pitch { grid-row: 3; margin-top: 1.75rem; }
+.pitch .button { padding-inline: 1.125rem; font-size: 1rem; }
 .get { margin-top: 1.375rem; }
 .hero .needs { font-size: .9375rem; color: var(--quiet); margin-top: .75rem; }
 
@@ -123,8 +125,11 @@ footer p + p { margin-top: .5rem; }
 .models { list-style: none; margin: 0; padding: 0; columns: 15rem; column-gap: 2rem; font-size: 1rem; }
 .models li { padding-block: .1875rem; break-inside: avoid; }
 
-@media (max-width: 1180px) {
-  .hero .wrap { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1000px) {
+  .hero .wrap { display: flex; flex-direction: column; align-items: stretch; gap: 2rem; }
+  .hero h1 { align-self: flex-start; }
+  .window { align-self: stretch; }
+  .pitch { margin-top: 0; }
   .hero h1 { font-size: min(17.4vw, 7.5rem); }
 }
 @media (max-width: 800px) {
