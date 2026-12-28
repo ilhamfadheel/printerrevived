@@ -2,8 +2,8 @@
 # Run this before every push: bash tools/check.sh
 #
 # It checks the workflows, then builds and tests the Mac installer from nothing on this Mac, with the
-# same steps as the macOS job in .github/workflows/app.yml. GitHub often has no Mac to spare, so that
-# job runs only for pull requests and by hand. Needs the Blood compiler, uv and Xcode's tools.
+# same steps as the macOS job in .github/workflows/app.yml. GitHub sometimes has no Mac to spare, so this
+# finds mistakes sooner. Needs the Blood compiler, uv and Xcode's tools.
 # Nothing is installed, scanned or printed. The Windows installer can only be built by GitHub.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,6 +16,9 @@ stop() { echo "FAILED: $*"; exit 1; }
 step "Workflows"
 uvx --from actionlint-py actionlint
 for f in tools/*.sh packaging/*.sh packaging/scripts/*; do sh -n "$f" || bash -n "$f"; done
+
+step "Version"
+bash tools/next-release.sh
 
 step "Unit tests"
 (cd app && blood pkg fetch && blood check && blood test)
