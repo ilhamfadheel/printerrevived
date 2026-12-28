@@ -1,8 +1,10 @@
+# Builds and tests both installers. On main it also publishes them as a release, but only when VERSION in
+# app/main.blood is a version that has no release yet. See "Releasing" in CONTRIBUTING.md.
 name: App
 
 on:
   push:
-    branches: ["feat/**", main]
+    branches: [main]
     paths-ignore: ["site/**", "docs/**", "*.md"]
   pull_request:
     paths-ignore: ["site/**", "docs/**", "*.md"]
@@ -13,20 +15,35 @@ permissions:
 
 concurrency:
   group: app-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   BLOOD_VERSION: "0.0.23"
-  APP_VERSION: "1.0.0"
 
 jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      new: ${{ steps.next.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: next
+        shell: bash   # with pipefail, so a failure is not hidden by tee
+        run: bash tools/next-release.sh | tee -a "$GITHUB_OUTPUT"
+
   macos:
     name: macOS package
-    # GitHub often has no free Mac and then fails the job without running it. Pushes are checked
-    # with tools/check.sh on a real Mac first; this job is for pull requests and for running by hand.
-    if: github.event_name != 'push'
+    needs: version
+    # GitHub sometimes has no free Mac and cancels this job before it starts. retry-mac.yml then asks again.
     runs-on: macos-15
     timeout-minutes: 60
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,6 +101,14 @@ jobs:
           name: macos-installer
           path: dist/PrinterRevived-macOS.pkg
           if-no-files-found: error
+      - name: Keep the driver sources for the release   # the GPL asks for them next to the download
+        if: needs.version.outputs.new == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: driver-sources
+          path: third_party/dl/*.tar.*
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -92,8 +117,11 @@ jobs:
 
   windows:
     name: Windows installer
+    needs: version
     runs-on: windows-2025
     timeout-minutes: 60
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
     defaults:
       run:
         shell: pwsh
@@ -217,3 +245,35 @@ jobs:
         with:
           name: windows-session
           path: session/
+
+  release:
+    name: Publish the release
+    needs: [version, macos, windows]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+      - name: Publish
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "PrinterRevived $VERSION" \
+            --notes-file "packaging/release-notes/$VERSION.md" \
+            files/macos-installer/PrinterRevived-macOS.pkg \
+            files/windows-installer/PrinterRevived-Setup-x64.exe \
+            files/driver-sources/*
+      - name: Download both installers as a visitor would
+        run: |
+          for f in macos-installer/PrinterRevived-macOS.pkg windows-installer/PrinterRevived-Setup-x64.exe; do
+            curl -fsSL --retry 5 --retry-all-errors -o got "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/${f#*/}"
+            cmp got "files/$f"
+          done

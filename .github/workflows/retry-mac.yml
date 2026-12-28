@@ -1,0 +1,32 @@
+# GitHub is short of Macs. When it has none to spare it cancels the Mac job after 15 minutes without running
+# any of it. This asks again, up to three times. A job that did run and failed is left alone.
+name: Retry the Mac build
+
+on:
+  workflow_run:
+    workflows: [App]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - run: |
+          job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ATTEMPT/jobs" \
+            -q '.jobs[] | select(.name == "macOS package" and .conclusion == "cancelled" and (.runner_id // 0) == 0 and (.steps | length) == 0) | .id')
+          if [ -z "$job" ]; then echo "The Mac job was not the problem, or it did run. Nothing to retry."; exit 0; fi
+          sleep 1800
+          now=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" -q .run_attempt)
+          if [ "$now" != "$ATTEMPT" ]; then echo "Somebody already started it again."; exit 0; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$job/rerun" --silent
+          echo "Asked for a Mac again."

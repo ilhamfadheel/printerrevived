@@ -172,7 +172,7 @@ scan: $(BUILD)/libsane-hpaio.so $(BUILD)/hpscan app
 # Blood 0.0.23 cannot build Intel Mac programs, so this one is Apple Silicon only and
 # needs macOS 15. postinstall keeps HP Scan.app on every other Mac.
 BLOOD      ?= blood
-APP_VERSION ?= 1.0.0
+APP_VERSION ?= $(shell sed -n 's/^pub const VERSION: str = "\(.*\)"$$/\1/p' app/main.blood)
 PRINTERREVIVED     := $(BUILD)/PrinterRevived.app
 PRINTERREVIVED_SRC := $(wildcard app/*.blood app/native/*.m app/package.lock)
 
